@@ -1,56 +1,71 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Ovica's brand colours. Screens should read these through
-/// `Theme.of(context).colorScheme` rather than using them directly.
-abstract final class AppColors {
-  static const plum = Color(0xFF5F4B7D);
-  static const softLavender = Color(0xFFE8DFF3);
-  static const sage = Color(0xFF55705A);
-  static const softSage = Color(0xFFDCE7DA);
-  static const warmIvory = Color(0xFFFCF8F1);
-  static const ink = Color(0xFF2E2838);
-  static const mutedInk = Color(0xFF5F586B);
-}
+import 'package:ovica/core/theme/app_colors.dart';
+import 'package:ovica/core/theme/app_spacing.dart';
 
 /// The app-wide visual style, defined once so that every screen matches.
 abstract final class AppTheme {
-  static final ThemeData light = _buildLight();
+  static final ThemeData light = _build(AppColors.lightScheme);
+  static final ThemeData dark = _build(AppColors.darkScheme);
 
-  static ThemeData _buildLight() {
-    final colorScheme = ColorScheme.fromSeed(seedColor: AppColors.plum)
-        .copyWith(
-          primary: AppColors.plum,
-          onPrimary: Colors.white,
-          primaryContainer: AppColors.softLavender,
-          onPrimaryContainer: AppColors.plum,
-          secondary: AppColors.sage,
-          onSecondary: Colors.white,
-          secondaryContainer: AppColors.softSage,
-          onSecondaryContainer: AppColors.sage,
-          surface: AppColors.warmIvory,
-          onSurface: AppColors.ink,
-          onSurfaceVariant: AppColors.mutedInk,
-        );
+  /// Only sizes, weights and spacing are set here. Flutter fills in the
+  /// iPhone system font and a text colour that suits the theme.
+  static const _textTheme = TextTheme(
+    headlineLarge: TextStyle(
+      fontSize: 32,
+      fontWeight: FontWeight.w600,
+      letterSpacing: -0.5,
+    ),
+    titleLarge: TextStyle(fontSize: 22, fontWeight: FontWeight.w600),
+    titleMedium: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+    bodyLarge: TextStyle(fontSize: 16, height: 1.5, letterSpacing: 0),
+    bodyMedium: TextStyle(fontSize: 14, letterSpacing: 0),
+    bodySmall: TextStyle(letterSpacing: 0),
+    labelLarge: TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+  );
 
+  /// Builds both themes, so light and dark can only differ in colour.
+  static ThemeData _build(ColorScheme colors) {
     const buttonSize = Size.fromHeight(56);
-    const buttonShape = StadiumBorder();
     const buttonText = TextStyle(fontSize: 17, fontWeight: FontWeight.w600);
 
+    OutlineInputBorder inputBorder(Color color, {double width = 1}) {
+      return OutlineInputBorder(
+        borderRadius: AppShapes.input,
+        borderSide: BorderSide(color: color, width: width),
+      );
+    }
+
     return ThemeData(
-      colorScheme: colorScheme,
+      colorScheme: colors,
+      textTheme: _textTheme,
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           minimumSize: buttonSize,
-          shape: buttonShape,
+          shape: AppShapes.button,
           textStyle: buttonText,
         ),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
           minimumSize: buttonSize,
-          shape: buttonShape,
+          shape: AppShapes.button,
           textStyle: buttonText,
         ),
+      ),
+      cardTheme: CardThemeData(
+        elevation: 0,
+        margin: EdgeInsets.zero,
+        shape: RoundedRectangleBorder(
+          borderRadius: AppShapes.card,
+          side: BorderSide(color: colors.outlineVariant),
+        ),
+      ),
+      inputDecorationTheme: InputDecorationThemeData(
+        enabledBorder: inputBorder(colors.outline),
+        focusedBorder: inputBorder(colors.primary, width: 2),
+        errorBorder: inputBorder(colors.error),
+        focusedErrorBorder: inputBorder(colors.error, width: 2),
       ),
     );
   }

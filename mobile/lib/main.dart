@@ -17,6 +17,9 @@ class OvicaApp extends StatelessWidget {
       title: 'Ovica',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
+      darkTheme: AppTheme.dark,
+      // Follows the light or dark setting on the user's iPhone.
+      themeMode: ThemeMode.system,
       home: const WelcomeScreen(),
     );
   }

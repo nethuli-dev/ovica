@@ -1,19 +1,25 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:ovica/core/theme/app_spacing.dart';
+
 /// The first screen a new user sees.
 class WelcomeScreen extends StatelessWidget {
   const WelcomeScreen({super.key});
+
+  static const _heading = 'Welcome to Ovica';
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
 
-    // Keeps the clock and battery icons dark, so they stay readable on the
-    // light background even when the iPhone itself is in dark mode.
+    // Sets the clock and battery icons to contrast with the background: dark
+    // icons in the light theme and light icons in the dark theme.
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.dark,
+      value: theme.brightness == Brightness.dark
+          ? SystemUiOverlayStyle.light
+          : SystemUiOverlayStyle.dark,
       child: Scaffold(
         body: SafeArea(
           // Fills the screen when there is room, and scrolls when there is
@@ -21,62 +27,91 @@ class WelcomeScreen extends StatelessWidget {
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 480),
-              child: CustomScrollView(
-                slivers: [
-                  SliverFillRemaining(
-                    hasScrollBody: false,
-                    child: Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          const Spacer(),
-                          const _BrandMark(),
-                          const SizedBox(height: 40),
-                          Text(
-                            'Welcome to Ovica',
-                            textAlign: TextAlign.center,
-                            style: theme.textTheme.headlineLarge?.copyWith(
-                              fontWeight: FontWeight.w600,
-                              letterSpacing: -0.5,
-                            ),
-                          ),
-                          const SizedBox(height: 16),
-                          Text(
-                            'A calm, supportive place to track your cycles, '
-                            'symptoms and everyday wellness.',
-                            textAlign: TextAlign.center,
-                            style: theme.textTheme.bodyLarge?.copyWith(
-                              color: colors.onSurfaceVariant,
-                              height: 1.5,
-                            ),
-                          ),
-                          const SizedBox(height: 40),
-                          const Spacer(),
-                          // Presentation-only in M0: the empty callbacks keep
-                          // the buttons enabled until navigation is added.
-                          FilledButton(
-                            onPressed: () {},
-                            child: const Text('Get Started'),
-                          ),
-                          const SizedBox(height: 8),
-                          TextButton(
-                            onPressed: () {},
-                            child: const Text(
-                              'I already have an account',
+              child: LayoutBuilder(
+                builder: (context, constraints) => CustomScrollView(
+                  slivers: [
+                    SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: Padding(
+                        padding: const EdgeInsets.all(AppSpacing.lg),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            const Spacer(),
+                            const _BrandMark(),
+                            const SizedBox(height: AppSpacing.xl),
+                            Text(
+                              _heading,
                               textAlign: TextAlign.center,
+                              style: _headingStyle(
+                                context,
+                                constraints.maxWidth - 2 * AppSpacing.lg,
+                              ),
                             ),
-                          ),
-                        ],
+                            const SizedBox(height: AppSpacing.md),
+                            Text(
+                              'A calm, supportive place to track your cycles, '
+                              'symptoms and everyday wellness.',
+                              textAlign: TextAlign.center,
+                              style: theme.textTheme.bodyLarge?.copyWith(
+                                color: colors.onSurfaceVariant,
+                              ),
+                            ),
+                            const SizedBox(height: AppSpacing.xl),
+                            const Spacer(),
+                            // Presentation-only in M0: the empty callbacks keep
+                            // the buttons enabled until navigation is added.
+                            FilledButton(
+                              onPressed: () {},
+                              child: const Text('Get Started'),
+                            ),
+                            const SizedBox(height: AppSpacing.sm),
+                            TextButton(
+                              onPressed: () {},
+                              child: const Text(
+                                'I already have an account',
+                                textAlign: TextAlign.center,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
         ),
       ),
+    );
+  }
+
+  /// The normal heading style, unless its longest word is wider than
+  /// [maxWidth]. Flutter would then split that word across two lines, so this
+  /// uses the largest font size at which the whole word fits.
+  ///
+  /// The user's text size setting is always applied in full on top of this.
+  TextStyle _headingStyle(BuildContext context, double maxWidth) {
+    final style = Theme.of(context).textTheme.headlineLarge!;
+    final painter = TextPainter(
+      text: TextSpan(
+        text: _heading,
+        // Matches the iPhone's Bold Text setting, which makes words wider.
+        style: MediaQuery.boldTextOf(context)
+            ? style.copyWith(fontWeight: FontWeight.bold)
+            : style,
+      ),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout();
+    // The narrowest the text can be without splitting a word.
+    final longestWord = painter.minIntrinsicWidth;
+    painter.dispose();
+
+    if (longestWord <= maxWidth) return style;
+    return style.copyWith(
+      fontSize: (style.fontSize! * maxWidth / longestWord).floorToDouble(),
     );
   }
 }
@@ -110,12 +145,11 @@ class _BrandMark extends StatelessWidget {
             child: Icon(Icons.spa_outlined, size: 44, color: colors.secondary),
           ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: AppSpacing.md),
         Text(
           'Ovica',
           style: theme.textTheme.titleLarge?.copyWith(
             color: colors.primary,
-            fontWeight: FontWeight.w600,
             letterSpacing: 2,
           ),
         ),
