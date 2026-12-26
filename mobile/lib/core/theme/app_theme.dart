@@ -22,6 +22,9 @@ abstract final class AppTheme {
     bodyMedium: TextStyle(fontSize: 14, letterSpacing: 0),
     bodySmall: TextStyle(letterSpacing: 0),
     labelLarge: TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+    // Used by the tab labels. Extra spacing would split "Insights" across two
+    // lines on narrow iPhones with large, bold text.
+    labelMedium: TextStyle(letterSpacing: 0),
   );
 
   /// Builds both themes, so light and dark can only differ in colour.

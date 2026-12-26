@@ -27,6 +27,9 @@ The initial release will focus on adult users.
 
 ## 3. Core Features
 
+This section describes the planned product, not what is built today.
+See section 13 for the current status.
+
 ### Authentication
 - Email and password registration
 - Login and logout
@@ -197,25 +200,121 @@ features and doctor dashboards are future enhancements.
 These are architectural decisions to validate during implementation,
 not permission to add unnecessary dependencies immediately.
 
-## 6. Suggested Flutter Structure
+## 6. Flutter Structure
 
+### Current Structure
+
+These files exist today:
+
+```
+mobile/lib/
+  main.dart
+  core/
+    router/
+      app_router.dart
+      app_routes.dart
+    theme/
+      app_colors.dart
+      app_spacing.dart
+      app_theme.dart
+  features/
+    onboarding/presentation/welcome_screen.dart
+    navigation/presentation/main_navigation_screen.dart
+    home/presentation/home_screen.dart
+    cycle/presentation/cycle_screen.dart
+    track/presentation/track_screen.dart
+    insights/presentation/insights_screen.dart
+    profile/presentation/profile_screen.dart
+
+mobile/test/
+  widget_test.dart
+  core/theme/app_theme_test.dart
+  features/navigation/main_navigation_test.dart
+```
+
+### Main Feature Areas
+
+The app has five main areas, each a tab in the bottom navigation
+bar. The table describes what each area is for. Today, each one is a
+placeholder screen with only a title and a short description.
+
+| Area | Folder | Purpose |
+|---|---|---|
+| Home | `features/home/` | Daily wellness overview (the Dashboard in section 3) |
+| Cycle | `features/cycle/` | Period calendar and cycle history |
+| Track | `features/track/` | Starting point for logging symptoms, sleep, mood and other habits |
+| Insights | `features/insights/` | Trends from the user's own entries (Analytics in section 3) |
+| Profile | `features/profile/` | Settings and privacy controls (Settings in section 3) |
+
+### Routes
+
+`core/router/app_routes.dart` defines the path of every main screen in
+the `AppRoutes` class. Use these constants instead of typing paths by
+hand. `core/router/app_router.dart` connects each path to its screen.
+
+| Constant | Path |
+|---|---|
+| `AppRoutes.welcome` | `/welcome` |
+| `AppRoutes.home` | `/home` |
+| `AppRoutes.cycle` | `/cycle` |
+| `AppRoutes.track` | `/track` |
+| `AppRoutes.insights` | `/insights` |
+| `AppRoutes.profile` | `/profile` |
+
+### Navigation
+
+- `createAppRouter()` in `app_router.dart` builds the GoRouter. The root
+  widget, `OvicaApp`, creates it once and keeps it, so rebuilding the
+  app does not lose the user's place.
+- The app always opens on `/welcome`, which has no navigation bar.
+- The five tabs are branches of one `StatefulShellRoute.indexedStack`.
+  `MainNavigationScreen` shows the current tab with a `NavigationBar`
+  below it.
+- Each tab has its own history and stays in memory, so switching tabs
+  keeps the user's place. This is not saved when the app closes.
+- Tapping the current tab returns to its first screen.
+- The branches in `app_router.dart` and the destinations in
+  `main_navigation_screen.dart` are matched by position. Keep them in
+  the same order.
+
+### Welcome Screen
+
+- "Get Started" opens Home and replaces the welcome screen, so the user
+  cannot go back to it. It does not collect any information.
+- "I already have an account" shows the SnackBar message "Sign-in is
+  coming soon!". There is no sign-in yet.
+
+### State Management
+
+Riverpod is initialized: `main.dart` wraps the app in a single
+`ProviderScope`. No application-level state providers exist yet.
+
+### Main Dependencies
+
+| Package | Version | Purpose |
+|---|---|---|
+| `material_ui` | `^1.14.0` | Material widgets and theming |
+| `go_router` | `18.2.1` | Navigation |
+| `flutter_riverpod` | `3.5.0` | State management (initialized, no providers yet) |
+
+Import Material widgets from `package:material_ui/material_ui.dart`,
+not `package:flutter/material.dart`.
+
+### Planned Folders
+
+Add these when they are needed:
+
+```
 mobile/lib/
   core/
     constants/
     errors/
-    routing/
-    theme/
     utils/
-
   shared/
     widgets/
     services/
-
   features/
     authentication/
-    onboarding/
-    dashboard/
-    cycle/
     symptoms/
     medication/
     water/
@@ -224,13 +323,10 @@ mobile/lib/
     weight/
     nutrition/
     activity/
-    analytics/
     ai_assistant/
     reports/
     notifications/
-    settings/
-
-  main.dart
+```
 
 Each feature can contain:
 - data/
@@ -268,6 +364,19 @@ The application should support:
 - Smooth and restrained animations
 
 Final design tokens will be documented separately.
+
+### Current Design System
+
+The files in `core/theme/` define the app's visual style:
+
+- `app_colors.dart`: the palette, and the light and dark colour schemes.
+- `app_spacing.dart`: standard spacing and corner shapes.
+- `app_theme.dart`: text styles, and button, card and input styles. One
+  function builds both themes, so they differ only in colour.
+
+The app follows the iPhone's light or dark setting, and the status bar
+icons adapt to match. There is no theme setting inside the app yet, and
+no shared widgets have been created.
 
 ## 8. Security and Privacy
 
@@ -338,3 +447,35 @@ After a reliable MVP:
 
 All future features must preserve the product's privacy,
 security and responsible wellness principles.
+
+## 13. Development Status
+
+| Milestone | Status |
+|---|---|
+| M0 – Application Foundation | Completed |
+| M1.1 – Migration to `material_ui` | Completed |
+| M1.2 – Design System | Completed |
+| M1.3 – Main Navigation | Completed |
+
+Implemented in M1.3 (details in section 6):
+- GoRouter navigation between the welcome screen and the main tabs
+- A bottom navigation bar with five tabs that keep their state
+- Placeholder screens for Home, Cycle, Track, Insights and Profile
+- Welcome screen actions: "Get Started" and the sign-in message
+- Riverpod initialization through `ProviderScope`
+- Widget tests for the welcome screen and navigation
+
+Planned, not implemented yet:
+- Authentication and user accounts
+- Onboarding data collection and consent
+- Local database (SQLite and Drift) and any saved data
+- Backend and cloud services (Firebase and FastAPI)
+- Cycle tracking and period predictions
+- Symptom, medication and lifestyle tracking
+- Real dashboard content, analytics and charts
+- AI wellness features
+- PDF reports and data export
+- Notifications and reminders
+- Settings, privacy controls, account deletion and theme selection
+
+The app does not collect, store or send any wellness data yet.
