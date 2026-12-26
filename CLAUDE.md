@@ -61,13 +61,21 @@ English. Do not assume the developer already understands a concept.
 - Do not rush through multiple development milestones.
 
 ## Current development stage
-The Flutter starter application has been generated.
-The iOS simulator build has been tested successfully.
+M0 – Application Foundation is complete:
+- The Flutter package is named `ovica` and the iOS app displays "Ovica".
+- The app is iPhone only and portrait only, with the bundle
+  identifier `com.ovica.wellness`. Do not change the identifier.
+- `lib/core/theme/app_theme.dart` defines the light theme.
+- `lib/features/onboarding/presentation/welcome_screen.dart` is the
+  first screen. Its buttons are presentation-only.
+- Widget tests cover the welcome screen.
+- The iOS simulator build has been tested successfully.
 
-Do not assume that authentication, database, Firebase,
-AI services or other product features are implemented.
+Riverpod, navigation, dark mode, authentication, database, Firebase,
+AI services and wellness tracking features are not implemented yet.
+Do not assume that they exist.
 
-The next task is to inspect the existing Flutter project
-and propose a practical architecture implementation plan.
+The next milestone is M1 – UI Foundation: light and dark themes,
+app navigation and the introduction of Riverpod.
 
-Do not modify files until the developer approves the plan.
+Do not start M1 until the developer approves its plan.
