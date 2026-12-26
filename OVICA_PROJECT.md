@@ -1,5 +1,10 @@
 # OVICA – MASTER PROJECT SPECIFICATION
 
+This is the source of truth for Ovica's vision, architecture and
+progress. Sections 1 to 5 and 7 to 12 mostly describe the goal. Section
+6 and "Current Design System" in section 7 describe what exists today,
+and section 13 tracks progress.
+
 ## 1. Product Overview
 
 Product Name: Ovica
@@ -200,6 +205,9 @@ features and doctor dashboards are future enhancements.
 These are architectural decisions to validate during implementation,
 not permission to add unnecessary dependencies immediately.
 
+Of these, only Flutter, feature-based organization and Riverpod setup
+are in place. The database, cloud services and AI backend are planned.
+
 ## 6. Flutter Structure
 
 ### Current Structure
@@ -283,6 +291,9 @@ hand. `core/router/app_router.dart` connects each path to its screen.
   cannot go back to it. It does not collect any information.
 - "I already have an account" shows the SnackBar message "Sign-in is
   coming soon!". There is no sign-in yet.
+- The message floats above the buttons for 8 seconds, or until the user
+  opens Home. It is labelled so that VoiceOver can announce it.
+- The welcome screen appears on every launch until onboarding is built.
 
 ### State Management
 
@@ -299,6 +310,12 @@ Riverpod is initialized: `main.dart` wraps the app in a single
 
 Import Material widgets from `package:material_ui/material_ui.dart`,
 not `package:flutter/material.dart`.
+
+### iOS Configuration
+
+- Minimum deployment target: iOS 15.0
+- iPhone only, portrait only
+- Bundle identifier: `com.ovica.wellness` (do not change)
 
 ### Planned Folders
 
@@ -363,7 +380,8 @@ The application should support:
 - Reusable components
 - Smooth and restrained animations
 
-Final design tokens will be documented separately.
+The current colours, spacing and text styles are defined in code, as
+described below.
 
 ### Current Design System
 
@@ -479,3 +497,36 @@ Planned, not implemented yet:
 - Settings, privacy controls, account deletion and theme selection
 
 The app does not collect, store or send any wellness data yet.
+
+### Known Limitations
+
+- The iOS launch screen is white, so it flashes briefly in dark mode.
+- On a 320-point-wide iPhone with the largest text, "Get Started" wraps
+  and its rounded corners clip some letters.
+- Flutter limits tab labels to 1.3 times their normal size so that they
+  fit in the bar. All other text grows fully.
+- VoiceOver labels are tested automatically, but have not been checked
+  on a real iPhone.
+
+### Roadmap
+
+This is the proposed order, not a commitment. The developer approves a
+plan before each milestone starts. Local features come before accounts,
+so this differs from the order of the list in section 4.
+
+| Milestone | Planned scope |
+|---|---|
+| M1.4 | To be agreed |
+| M1.5 | System, Light and Dark theme choice, using Riverpod |
+| M1.6 | Accessibility check, dark launch screen and documentation |
+| M2 | Encrypted local database and water tracking |
+| M3 | Cycle tracking and predictions |
+| M4 | Symptom, sleep, mood and weight tracking |
+| M5 | Onboarding, consent and dashboard |
+| M6 | Medication and reminders |
+| M7 | Analytics |
+| M8 | PDF reports, data export and deletion |
+| M9 | Authentication and account deletion |
+| M10 | Cloud sync |
+| M11 | Backend and AI wellness summaries |
+| M12 | Remaining settings and release checks |
