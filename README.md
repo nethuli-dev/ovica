@@ -75,8 +75,13 @@ Technology choices will be validated as implementation progresses.
 
 ## Project Status
 
-Initial Flutter application created.
-iOS simulator build successfully tested.
+Milestone M0 (application foundation) is implemented: the Flutter app
+is named Ovica, runs in portrait on iPhone and opens on a welcome screen.
+
+The welcome screen buttons do not do anything yet. Authentication, data
+storage, tracking features, Firebase and AI services are not implemented.
+
+See `mobile/README.md` for how to run and test the app.
 
 ## Disclaimer
 

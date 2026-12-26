@@ -1,17 +1,56 @@
-# wellness
+# Ovica mobile app
 
-A new Flutter project.
+The Flutter application for Ovica, an AI-powered PCOS wellness companion.
+Ovica is a wellness tracker, not a diagnostic or treatment tool.
 
-## Getting Started
+## Current status
 
-This project is a starting point for a Flutter application.
+Milestone M0: the app opens on a welcome screen. Its buttons do not do
+anything yet, and no data is collected or stored.
 
-A few resources to get you started if this is your first Flutter project:
+## Requirements
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+- macOS with Xcode and an iOS simulator
+- Flutter stable with Dart 3.13.2 or later
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+## Run the app
+
+From the repository root:
+
+```sh
+cd mobile
+flutter pub get
+open -a Simulator
+flutter run
+```
+
+If several devices are listed, choose one with `flutter run -d <device-id>`.
+While the app is running, press `r` for hot reload or `q` to quit.
+
+## Check the code
+
+```sh
+dart format lib test
+flutter analyze
+flutter test
+```
+
+## Structure
+
+```
+lib/
+  main.dart                  App entry point and root widget
+  core/theme/                Colours and app-wide styling
+  features/onboarding/       Welcome screen
+test/                        Widget tests
+ios/                         Native iOS project
+```
+
+Folders are added as features are built. See `../OVICA_PROJECT.md` for the
+full specification and planned architecture.
+
+## iOS configuration
+
+- Display name: Ovica
+- Bundle identifier: `com.ovica.wellness` (do not change)
+- Orientation: portrait only on iPhone
