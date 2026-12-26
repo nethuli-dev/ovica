@@ -35,6 +35,10 @@ dependencies:
   # Use with the CupertinoIcons class for iOS style icons.
   cupertino_icons: ^1.0.8
 
+  # Flutter's official Material widgets (buttons, themes, Scaffold). Replaces
+  # package:flutter/material.dart, which is deprecated from Flutter 3.50.
+  material_ui: ^1.14.0
+
 dev_dependencies:
   flutter_test:
     sdk: flutter

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:ovica/core/theme/app_theme.dart';
 import 'package:ovica/features/onboarding/presentation/welcome_screen.dart';

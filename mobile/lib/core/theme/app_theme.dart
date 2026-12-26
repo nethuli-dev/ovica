@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Ovica's brand colours. Screens should read these through
 /// `Theme.of(context).colorScheme` rather than using them directly.
