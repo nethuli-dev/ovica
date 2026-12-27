@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:ovica/core/theme/app_spacing.dart';
 
-/// The Cycle tab: period calendar and history.
+/// The Cycle tab: recorded periods and cycle history.
 class CycleScreen extends StatelessWidget {
   const CycleScreen({super.key});
 
@@ -21,7 +21,7 @@ class CycleScreen extends StatelessWidget {
             ),
             const SizedBox(height: AppSpacing.sm),
             Text(
-              'Your cycle calendar and history will appear here.',
+              'Your recorded periods and cycle history will appear here.',
               style: theme.textTheme.bodyLarge?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),
