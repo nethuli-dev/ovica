@@ -49,6 +49,10 @@ English. Do not assume the developer already understands a concept.
   AI request.
 - Never store health records unencrypted. If encryption fails, stop and
   tell the developer.
+- Never replace a missing database key when a database file exists, and
+  never put the key in logs or errors.
+- Never run `PRAGMA rekey` or `ATTACH` with an empty key. Both can write an
+  unencrypted file.
 - See section 8 of OVICA_PROJECT.md for the full privacy and responsible
   AI requirements.
 
@@ -100,17 +104,29 @@ need more, stop and ask.
 Completed: M0 (application foundation), M1.1 (`material_ui`), M1.2
 (design system) and M1.3 (main navigation).
 
+Accepted on the iOS simulator only: MVP-1a (encrypted storage validation).
+The release check on a physical iPhone is still pending. Do not describe it
+as done, or the storage as production-ready.
+
 What exists today:
 - A welcome screen, and five tabs that are placeholder screens.
 - Light and dark themes that follow the iPhone's setting.
 - One `ProviderScope`, but no state providers.
+- Encrypted storage code in `core/database/`. No screen uses it, and there
+  are no health record tables.
 
-**The MVP is planned and not implemented.** There is no onboarding, saved
-data, tracking, insights, backend or AI chatbot, and `backend/` is empty.
-Do not assume that they exist, and do not describe them as working.
+**The rest of the MVP is planned and not implemented.** There is no
+onboarding, saved wellness data, tracking, insights, backend or AI
+chatbot, and `backend/` is empty. Do not assume that they exist, and do
+not describe them as working.
 
 - Section 4 of OVICA_PROJECT.md defines the MVP scope. Section 13 lists
   the MVP milestones, their status and the open decisions.
+- "Storage Security Findings" in section 13 lists the open risks. H1
+  (backups) must be resolved before MVP-4 stores real user wellness data.
+  M1, M3, M4, L1, L3 and L4 are also open. M2 and L2 are fixed. Do not
+  implement a fix without approval.
+- "Release Checklist" in section 13 lists what a public release needs.
 - Accounts, cloud sync, notifications and Firebase are not part of the
   MVP. Neither are a calendar view, or medication logging and reminders,
   which are planned for Ovica 1.5.
@@ -124,10 +140,13 @@ The Flutter app is in `mobile/`. Run Flutter commands from there.
 ```
 mobile/lib/
   main.dart                ProviderScope and OvicaApp, the root widget
+  core/database/           Encrypted database and its Keychain key
   core/router/             AppRoutes and createAppRouter()
   core/theme/              AppColors, AppSpacing, AppShapes, AppTheme
   features/<name>/presentation/   Screens
 mobile/test/               Tests, mostly mirroring lib/
+mobile/integration_test/   Storage tests that run on the simulator
+mobile/tool/               Storage demonstration, not part of Ovica
 ```
 
 - Add `domain/` and `data/` folders to a feature only when it needs them.
@@ -140,11 +159,17 @@ mobile/test/               Tests, mostly mirroring lib/
 | `material_ui` | `^1.14.0` | Material widgets and theming |
 | `go_router` | `18.2.1` | Navigation |
 | `flutter_riverpod` | `3.5.0` | State management |
+| `drift` | `2.36.0` | Database access |
+| `sqlite3` | `3.9.4` | SQLite with encryption (SQLite3MultipleCiphers) |
+| `flutter_secure_storage` | `11.2.0` | Database key in the iOS Keychain |
+| `path_provider` | `2.1.7` | Finds the app's private folder |
 
 - Import `package:material_ui/material_ui.dart`, never
   `package:flutter/material.dart`. Mixing them breaks page transitions.
-- `go_router` and `flutter_riverpod` have exact versions on purpose. Do
-  not add, upgrade or remove packages without approval.
+- All of these except `material_ui` have exact versions on purpose. Do not
+  add, upgrade or remove packages without approval.
+- Do not remove the `hooks` setting in `pubspec.yaml`. It selects the
+  version of SQLite that can encrypt.
 
 ## Coding conventions
 Navigation:
@@ -184,6 +209,9 @@ Test commands for the backend will be added when it exists.
 - Tests run as Android unless told otherwise, and the themes are built
   only once. See the start of `main()` in `test/widget_test.dart` for
   how to test with iPhone themes.
+- When storage code changes, also run the simulator tests:
+  `flutter test integration_test/storage_test.dart -d <device-id>`. They
+  replace Ovica on the simulator until it is run again.
 - Do not delete or weaken a test to make it pass.
 
 ## Git workflow
@@ -191,7 +219,8 @@ Test commands for the backend will be added when it exists.
   directly on `main`. Changes reach `main` through a pull request.
 - The developer reviews every change first. See "Approved workflow" for
   what needs approval.
-- The branch for the MVP is not decided yet. Do not create one.
+- MVP-1a uses `feature/mvp-1a-encrypted-storage`. The branches for later
+  milestones are not decided yet. Do not create one.
 - Start commit messages with a type, such as `feat:`, `fix:`, `docs:`
   or `chore:`.
 - Keep each commit to one milestone or task.

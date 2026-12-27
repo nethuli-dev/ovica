@@ -12,7 +12,8 @@ treatment platform.
 > **Early development.** Today, Ovica has a welcome screen, main
 > navigation and a design system. The wellness and AI features are
 > planned but not built yet, and the app does not collect, store or send
-> any wellness data.
+> any wellness data. Encrypted storage has been validated on the iOS
+> simulator, but no screen uses it yet.
 
 ## The Problem
 
@@ -34,6 +35,9 @@ improve clinical outcomes.
 Milestones M0 (application foundation) and M1.1 to M1.3 (UI foundation:
 Material package, design system and main navigation) are complete.
 
+MVP-1a (encrypted storage validation) is accepted on the iOS simulator. A
+release build has not been checked on a physical iPhone yet.
+
 ### Implemented
 
 - Welcome screen. "Get Started" opens the app, and "I already have an
@@ -42,10 +46,27 @@ Material package, design system and main navigation) are complete.
   place when the user switches tabs
 - Light and dark themes that follow the iPhone's setting
 - Support for large accessibility text and VoiceOver labels
-- Automated widget and theme tests
+- Automated widget, theme and storage tests
 
 The five tabs are placeholders: each shows only a title and a short
 description of what will appear there.
+
+### Validated, Not Used by the App Yet
+
+- An encrypted SQLite database, opened through Drift
+- A random 256-bit key in the iOS Keychain that stays on the device and is
+  not synchronised through iCloud
+- If encryption or the key fails, storage refuses to open. It never saves
+  plain text or silently replaces a missing key
+
+All 75 Flutter tests and 4 simulator integration tests passed.
+
+**This storage is not production-ready.** The database is not yet excluded
+from backups, which must be solved before real wellness data is stored.
+Warning about a missing database and recovering from a lost key are not
+built either. "Storage Security Findings" in section 13 of
+[OVICA_PROJECT.md](OVICA_PROJECT.md) lists every finding: H1, M1, M3, M4,
+L1, L3 and L4 are open, and M2 and L2 are fixed.
 
 ### Planned MVP
 
@@ -76,31 +97,31 @@ technical specification.
 | `material_ui` | Flutter's Material widgets and theming |
 | `go_router` | Navigation |
 | `flutter_riverpod` | State management (set up, no state providers yet) |
+| Drift with SQLite3MultipleCiphers | Encrypted database (tested on the simulator, no screen uses it yet) |
+| iOS Keychain | Storage for the encryption key (tested on the simulator, no screen uses it yet) |
 
 ### Planned for the MVP
 
-These are not in the project yet. Choices marked "proposed" still have to
-be tested.
+These are not in the project yet.
 
 | Technology | Purpose | Status |
 |---|---|---|
 | Python and FastAPI | Backend | Approved |
 | PostgreSQL | Educational articles and their sources | Approved |
-| Drift with encrypted SQLite | Health records on the device | Proposed |
-| iOS Keychain | Storage for the encryption key | Proposed |
 | External AI provider | Chatbot answers, through the backend only | To be chosen |
 
 ## Architecture
 
 ### Current
 
-The code is organized by feature. Shared foundations, such as the theme
-and the router, live in `core/`.
+The code is organized by feature. Shared foundations, such as the theme,
+the router and encrypted storage, live in `core/`.
 
 ```
 mobile/lib/
   main.dart        App entry point and root widget
   core/
+    database/      Encrypted database and its key
     router/        Routes and navigation setup
     theme/         Colours, spacing and text styles
   features/        One folder for each part of the app
@@ -111,7 +132,7 @@ be added in separate layers when a feature needs them.
 
 ### Proposed for the MVP
 
-This design is not built yet:
+Only the encrypted database has been validated. The rest is not built yet:
 
 ```text
 iPhone app (Flutter)

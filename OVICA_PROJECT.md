@@ -3,9 +3,11 @@
 This is the source of truth for Ovica's product, architecture and
 progress.
 
-**The MVP is planned, not built.** To see what exists today, read section
-6 (except "Planned Folders"), "Current Design System" in section 7, and
-"Completed" in section 13. Everything else describes the goal.
+**The MVP is planned, not built.** Only its first step, encrypted storage,
+has been validated, and no screen uses it yet. To see what exists today,
+read section 6 (except "Planned Folders"), "Current Design System" in
+section 7, and "Completed" and "MVP-1a Result" in section 13. Everything
+else describes the goal.
 
 These labels are used for technical choices:
 
@@ -133,9 +135,9 @@ The five tabs stay as they are. These screens open from within them:
 ### Local Data
 
 - Personal health records stay on the device.
-- Evaluate encrypted SQLite with Drift, with the encryption key in the
-  iOS Keychain.
-- Test that encryption works on iOS before relying on it.
+- Use encrypted SQLite with Drift, with the encryption key in the iOS
+  Keychain. MVP-1a validated this on the simulator (section 13).
+- Do not store real records until finding H1 in section 13 is resolved.
 - Never fall back silently to unencrypted storage. If encryption fails,
   stop and agree on another approach.
 
@@ -306,8 +308,8 @@ endpoint must not reveal connection details or error messages.
 | Health records only on the device | Approved | Replaces cloud storage for the MVP |
 | Python and FastAPI | Approved | Backend folder is still empty |
 | PostgreSQL for educational content | Approved | No health records |
-| Drift with encrypted SQLite | Proposed | Build and test on iOS first |
-| Encryption key in the iOS Keychain | Proposed | Test together with the database |
+| Drift with SQLite3MultipleCiphers (encrypted SQLite) | In use | Tested on the simulator only. No screen uses it yet |
+| Encryption key in the iOS Keychain | In use | Tested on the simulator only. No screen uses it yet |
 | PostgreSQL full-text search for retrieval | Proposed | Semantic search is planned for 3.0 |
 | Claude API as the AI provider | Proposed | Access is not set up, and the model is not chosen |
 | Firebase | Not in the MVP | Earlier plan. Review it with the other options for 2.0 |
@@ -336,6 +338,10 @@ These files exist today:
 mobile/lib/
   main.dart
   core/
+    database/
+      database_key_store.dart
+      encrypted_database.dart
+      storage_exception.dart
     router/
       app_router.dart
       app_routes.dart
@@ -354,9 +360,23 @@ mobile/lib/
 
 mobile/test/
   widget_test.dart
+  core/database/
+    encrypted_database_test.dart
+    keychain_key_store_test.dart
+    test_records_database.dart
   core/theme/app_theme_test.dart
   features/navigation/main_navigation_test.dart
+
+mobile/integration_test/
+  storage_test.dart
+
+mobile/tool/
+  storage_check.dart
 ```
+
+`storage_test.dart` runs on the iOS simulator with the real Keychain.
+`storage_check.dart` is a separate demonstration app that saves only test
+text. Normal Ovica builds do not include it.
 
 ### Main Feature Areas
 
@@ -418,6 +438,35 @@ hand. `core/router/app_router.dart` connects each path to its screen.
 Riverpod is initialized: `main.dart` wraps the app in a single
 `ProviderScope`. No application-level state providers exist yet.
 
+### Encrypted Storage
+
+The files in `core/database/` open an encrypted database. MVP-1a validated
+them, but no screen uses them yet, and there are no health record tables.
+
+- **Encryption:** Drift works with SQLite3MultipleCiphers, a version of
+  SQLite that can encrypt. The `hooks` setting in `pubspec.yaml` selects
+  it. Do not remove that setting.
+- **Key:** 256 bits from the operating system's secure random generator,
+  kept in the iOS Keychain as `unlocked_this_device`. It can be read only
+  while the iPhone is unlocked, is not moved to another device and is not
+  synchronised through iCloud.
+- **Fails closed:** if anything is unsafe, `openEncryptedDatabase()` throws
+  a `StorageException` and opens nothing. It never falls back to plain
+  text, and never replaces a missing key when a database file exists.
+- **Every connection is checked:** the temporary connection that verifies
+  the file and Drift's background connection each confirm that encryption
+  is available, apply the key and read from the database before any other
+  use.
+- **Errors:** a `StorageException` leaves out the original error, which
+  could contain the key.
+- **Opening at the same time:** calls that overlap share one preparation,
+  so a first launch cannot create two competing keys. A failure reaches
+  every caller, and a later call can try again. Each call still gets its
+  own connection.
+
+Section 13 lists what was tested and the security findings that are still
+open.
+
 ### Main Dependencies
 
 | Package | Version | Purpose |
@@ -425,6 +474,13 @@ Riverpod is initialized: `main.dart` wraps the app in a single
 | `material_ui` | `^1.14.0` | Material widgets and theming |
 | `go_router` | `18.2.1` | Navigation |
 | `flutter_riverpod` | `3.5.0` | State management (initialized, no providers yet) |
+| `drift` | `2.36.0` | Database access |
+| `sqlite3` | `3.9.4` | SQLite, set up to use SQLite3MultipleCiphers |
+| `flutter_secure_storage` | `11.2.0` | Keeps the encryption key in the iOS Keychain |
+| `path_provider` | `2.1.7` | Finds the app's private folder |
+
+For development, `integration_test` (part of the Flutter SDK) runs tests
+inside the app on the simulator.
 
 Import Material widgets from `package:material_ui/material_ui.dart`,
 not `package:flutter/material.dart`.
@@ -513,7 +569,8 @@ no shared widgets have been created.
 ## 8. Privacy, Security and Responsible AI
 
 These are requirements. Until section 13 lists a protection as completed,
-do not describe it as working.
+do not describe it as working. Encrypted storage has been validated on the
+simulator only, and has open security findings (section 13).
 
 ### Personal Data
 
@@ -521,6 +578,8 @@ do not describe it as working.
 - Encrypt stored health records. Do not keep them in plain preferences.
 - Create the encryption key on the device and keep it in the iOS
   Keychain. Never put it in code, logs or Git.
+- Never run `PRAGMA rekey` with an empty key, or `ATTACH` with an empty
+  key. Both can write an unencrypted file.
 - "Delete all my data" must remove the records and the encryption key.
 - Avoid unnecessary collection of personal information.
 - Obtain clear consent for data collection and AI processing.
@@ -735,9 +794,59 @@ Implemented in M1.3 (details in section 6):
 - Widget tests for the welcome screen and navigation
 
 Planned, not implemented yet: everything in section 4 (MVP scope) that is
-not listed above, and everything in section 12.
+not listed above or under "MVP-1a Result", and everything in section 12.
 
 The app does not collect, store or send any wellness data yet.
+
+### MVP-1a Result
+
+MVP-1a (encrypted storage validation) is **accepted as validated on the
+iOS simulator**. It is not production-ready: a release build has not been
+run on a physical iPhone, and security findings are still open. Section 6
+describes how the storage works.
+
+| Check | Result |
+|---|---|
+| Flutter tests | 75 of 75 passed, including 20 for storage |
+| Integration tests on the iOS simulator, with its Keychain | 4 of 4 passed |
+| Records after an app restart, using the demonstration app | Still readable |
+| Release build on a physical iPhone | **Pending** |
+
+As a further check, 18 protections were broken on purpose, one at a time,
+in a separate copy of the code:
+
+- The automated tests detected 17 of them.
+- The 18th, clearing a failed attempt so that the next one can succeed,
+  made the test run hang instead of reporting a failure. Running only the
+  retry test then confirmed that it fails without this protection.
+
+### Storage Security Findings
+
+These come from the MVP-1a security review. There were no critical
+findings.
+
+**Still open:**
+
+| ID | Severity | Finding | Handling |
+|---|---|---|---|
+| H1 | High | The database is not excluded from backups, but its key never leaves the iPhone. A backup restored to another iPhone could contain records that cannot be opened | **Blocks MVP-4 from storing real user wellness data.** Exclude the database from backups, and tell users that records stay on this iPhone |
+| M1 | Medium | Encryption, the Keychain and a locked iPhone have not been checked in a release build on a physical iPhone | Pending. Needs a physical iPhone |
+| M3 | Medium | If the database is missing but the key remains, a new empty database opens without a warning. Reinstalling the app looks the same | Not implemented. Proposed for MVP-4: record that setup was completed, and warn the user if the database is missing |
+| M4 | Medium | If the key is lost or damaged, Ovica correctly refuses to open the records, but the user has no way to continue | Not implemented. Proposed for MVP-4: an error screen with a confirmed "delete and start again" choice |
+| L1 | Low | SQL added later could write an unencrypted file | No current code does this. Follow the rule in section 8 |
+| L3 | Low | The automated leak test captures only text printed by Dart code | Accepted for now. A manual search of the full test output and the simulator log found no key or test record |
+| L4 | Low | The demonstration app can be closed before it saves its record | Affects only the demonstration. Wait for "Records:" to appear before closing it |
+
+**Fixed in MVP-1a:**
+
+| ID | Severity | Finding | Correction |
+|---|---|---|---|
+| M2 | Medium | Opening the database twice at once on first launch could make it permanently unreadable | Calls that overlap share one preparation, with a test that forces the worst order |
+| L2 | Low | The file header check and each connection's encryption check had no test of their own | Each now has a test |
+
+M2 covers opening the database only. Two open connections could still get
+in each other's way when writing, so MVP-4 should create one shared
+database object for the whole app.
 
 ### Known Limitations
 
@@ -758,7 +867,7 @@ milestone starts, and reviews the result before the next one.
 
 | Milestone | Scope | Status |
 |---|---|---|
-| MVP-1a | Encrypted storage validation | Not started |
+| MVP-1a | Encrypted storage validation | Accepted on the simulator. Physical iPhone release check pending |
 | MVP-1b | AI provider access validation | Not started |
 | MVP-2 | Backend, PostgreSQL, knowledge base and retrieval | Not started |
 | MVP-3 | Chat endpoint, safety rules and backend tests | Not started |
@@ -797,7 +906,7 @@ including MVP-1a or MVP-1b where specified.
 |---|---|---|
 | MVP-2 | Nothing | The backend and knowledge base can begin before MVP-1b |
 | MVP-3 | MVP-1b and MVP-2 | Real AI answers need provider access and retrieval |
-| MVP-4 | MVP-1a | The database depends on working encryption |
+| MVP-4 | MVP-1a, and finding H1 resolved before real user data is stored | The database depends on working encryption, and backups could restore records that cannot be opened |
 | MVP-5 | MVP-4, for saving the profile only | The page layout and onboarding screens can begin earlier |
 | MVP-6 | MVP-4 | Records and history need the database |
 | MVP-7 | MVP-6 for Home and Insights, MVP-3 for Ask Ovica | The two parts can be built separately |
@@ -828,10 +937,22 @@ work went:
 | M11 – Backend and AI wellness summaries | Backend in MVP-2 and MVP-3; summaries in Ovica 1.5 |
 | M12 – Remaining settings and release checks | Before a public release |
 
+### Release Checklist
+
+Do these before a public release. More items will be added as the release
+is planned.
+
+- [ ] Include the SQLite3MultipleCiphers copyright and MIT licence notice in
+      the app, as its licence requires.
+- [ ] Review Apple's encryption export-compliance requirements before any
+      App Store release, because Ovica includes its own encryption library.
+
 ### Open Decisions
 
 - Which AI provider and model to use, after checking data retention
-- Which Git branch to use for the MVP
+- Which Git branch to use for each milestone after MVP-1a, which uses
+  `feature/mvp-1a-encrypted-storage`
+- How to exclude the database from backups (finding H1)
 
 ## 14. Internship Portfolio Objectives
 
