@@ -45,8 +45,23 @@ dependencies:
   # State management: shares values, such as the theme choice, across the app.
   flutter_riverpod: 3.5.0
 
+  # Encrypted storage for personal records. Exact versions, because these
+  # packages protect the user's data.
+  drift: 2.36.0
+  sqlite3: 3.9.4
+
+  # Keeps the database's encryption key in the iOS Keychain.
+  flutter_secure_storage: 11.2.0
+
+  # Finds the app's private folder, where the database file is kept.
+  path_provider: 2.1.7
+
 dev_dependencies:
   flutter_test:
+    sdk: flutter
+
+  # Runs tests inside the app on the simulator, with the real Keychain.
+  integration_test:
     sdk: flutter
 
   # The "flutter_lints" package below contains a set of recommended lints to
@@ -58,6 +73,14 @@ dev_dependencies:
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
+
+# Bundles SQLite3MultipleCiphers, which can encrypt, instead of ordinary
+# SQLite. Removing this would leave the app without encryption, so
+# encrypted_database.dart checks for it every time.
+hooks:
+  user_defines:
+    sqlite3:
+      source: sqlite3mc
 
 # The following section is specific to Flutter packages.
 flutter:
