@@ -20,14 +20,44 @@ Milestones M0 to M1.3 are complete.
   and a short description
 - Light and dark themes that follow the iPhone's setting
 
-### Planned, not built yet
-
-- Authentication and onboarding
-- Cycle, symptom, medication and lifestyle tracking
-- Local database, backend and cloud services
-- Analytics, AI summaries, reports and notifications
-
 The app does not collect, store or send any wellness data.
+
+None of the features in the next three sections are built yet.
+`../OVICA_PROJECT.md` has the full scope of each release.
+
+### Planned for MVP
+
+- Onboarding and profile setup
+- Home dashboard
+- Period and cycle tracking, with recorded cycle lengths
+- Symptom tracking with severity
+- Daily logging of mood, sleep, water and notes
+- Personal wellness history and insights
+- Ask Ovica, an educational AI chatbot that shows its sources
+- Saved questions for healthcare appointments
+- Encrypted local database, and deletion of all personal data
+- Backend for the chatbot and educational content, running locally
+
+### Planned for Ovica 1.5
+
+- Calendar view and clearly labelled period estimates
+- Medication logging and reminders
+- Goals and achievements
+- Nutrition and fitness tracking
+- More advanced analytics
+- Personal wellness summaries and personalised habit suggestions
+- Appointment preparation improvements
+- Data export, including PDF reports
+- Theme choice inside the app
+
+### Planned for Later Releases
+
+- Ovica 2.0: authentication, cloud sync, public backend deployment,
+  multi-device access, advanced notifications and expanded privacy
+  controls
+- Ovica 3.0: evaluated, non-diagnostic machine learning components,
+  semantic retrieval, advanced RAG, HealthKit integration and
+  clinician-supported workflows, subject to appropriate review
 
 ## Requirements
 

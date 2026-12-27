@@ -2,23 +2,32 @@
 
 **Ovica – AI-Powered PCOS Wellness Companion**
 
-Ovica is a wellness app, built for iPhone first, that aims to help
-people manage and understand their daily wellness routines through
-cycle tracking, symptom logging, medication reminders, lifestyle
-tracking, analytics and responsible AI-powered insights.
+Ovica is an iPhone app that aims to help people organise their menstrual
+cycle, symptoms and daily wellness records, understand patterns in what
+they record, and find clear PCOS education with its sources.
 
-Ovica is a wellness companion, not a diagnostic or treatment tool.
+Ovica is a wellness and educational companion, not a diagnostic or
+treatment platform.
 
-> **Early development.** Ovica currently has a welcome screen, main
-> navigation and a design system. The wellness features are planned but
-> not built yet, and the app does not collect, store or send any
-> wellness data.
+> **Early development.** Today, Ovica has a welcome screen, main
+> navigation and a design system. The wellness and AI features are
+> planned but not built yet, and the app does not collect, store or send
+> any wellness data.
 
-## Project Vision
+## The Problem
 
-Build a reliable, accessible and privacy-conscious wellness
-companion that helps users understand their personal patterns
-and make informed lifestyle decisions.
+People managing PCOS-related wellness may need to organise different
+symptoms, menstrual experiences and daily habits while finding
+understandable and trustworthy information.
+
+Their records can become fragmented. That makes it harder to look back on
+personal experiences, notice patterns and prepare useful questions for
+healthcare professionals.
+
+Ovica aims to help with organised personal records, clear insights
+calculated from those records, and a responsible educational AI
+assistant. It is intended for adults. It does not claim to treat PCOS or
+improve clinical outcomes.
 
 ## Project Status
 
@@ -38,23 +47,24 @@ Material package, design system and main navigation) are complete.
 The five tabs are placeholders: each shows only a title and a short
 description of what will appear there.
 
-### Planned
+### Planned MVP
 
-None of these exist yet:
+**None of these exist yet:**
 
-- Secure authentication
-- Onboarding, including privacy and consent choices
-- Personalized wellness dashboard
-- Menstrual cycle and symptom tracking
-- Medication reminders and adherence
-- Water, sleep, mood, weight, nutrition and activity tracking
-- Personal analytics and trends
-- AI-generated wellness summaries
-- PDF wellness reports
-- Notifications
-- Offline-first data storage
+- Onboarding and profile setup
+- Home dashboard
+- Period and cycle tracking
+- Symptom tracking with severity
+- Daily logging of mood, sleep, water and notes
+- Personal wellness history, and insights calculated from it
+- Ask Ovica, an educational AI chatbot that shows its sources
+- Saved questions for healthcare appointments
+- Privacy information, and deletion of all personal data
 
-See `OVICA_PROJECT.md` for the full specification and roadmap.
+A calendar view, and medication logging and reminders, are planned for
+Ovica 1.5, not the MVP. Later releases are described in the roadmap in
+[OVICA_PROJECT.md](OVICA_PROJECT.md), which is the complete product and
+technical specification.
 
 ## Technology
 
@@ -67,15 +77,22 @@ See `OVICA_PROJECT.md` for the full specification and roadmap.
 | `go_router` | Navigation |
 | `flutter_riverpod` | State management (set up, no state providers yet) |
 
-### Planned
+### Planned for the MVP
 
-- Drift and SQLite for local storage
-- Firebase Authentication, Cloud Firestore and Cloud Messaging
-- Python and FastAPI for the backend and AI services
+These are not in the project yet. Choices marked "proposed" still have to
+be tested.
 
-Planned choices will be validated as implementation progresses.
+| Technology | Purpose | Status |
+|---|---|---|
+| Python and FastAPI | Backend | Approved |
+| PostgreSQL | Educational articles and their sources | Approved |
+| Drift with encrypted SQLite | Health records on the device | Proposed |
+| iOS Keychain | Storage for the encryption key | Proposed |
+| External AI provider | Chatbot answers, through the backend only | To be chosen |
 
 ## Architecture
+
+### Current
 
 The code is organized by feature. Shared foundations, such as the theme
 and the router, live in `core/`.
@@ -92,17 +109,39 @@ mobile/lib/
 Features contain only screens today. Business logic and data access will
 be added in separate layers when a feature needs them.
 
+### Proposed for the MVP
+
+This design is not built yet:
+
+```text
+iPhone app (Flutter)
+  -> Encrypted database on the device: personal health records
+  -> Backend (FastAPI): chat messages and educational topics only
+       -> PostgreSQL: educational articles and sources
+       -> External AI provider
+```
+
+- Health records are designed to stay on the device. The app will not
+  attach them to chat messages.
+- Tracking and insights are designed to work without the backend.
+- AI provider keys will stay on the backend, never in the app.
+- The assistant will not diagnose, prescribe or interpret test results.
+
 ## Repository Structure
 
 - `mobile/` – Flutter application
 - `README.md` – this introduction
-- `OVICA_PROJECT.md` – detailed specification, architecture and progress
-- `CLAUDE.md` – instructions for AI-assisted development
+- [`OVICA_PROJECT.md`](OVICA_PROJECT.md) – complete specification,
+  architecture, roadmap and progress
+- [`CLAUDE.md`](CLAUDE.md) – instructions for AI-assisted development
 
 Folders for the backend, documentation and design files will be added
 when they have content.
 
 ## Run the App
+
+These steps run the current Flutter app. There is no backend to set up
+yet.
 
 You need:
 
@@ -137,7 +176,7 @@ flutter test
 
 - Privacy and security by design
 - Clean and maintainable architecture
-- Offline-first functionality
+- Personal records kept on the device
 - Accessible and responsive interfaces
 - Automated testing
 - Responsible AI
@@ -145,6 +184,6 @@ flutter test
 
 ## Disclaimer
 
-Ovica is intended for general wellness information and tracking.
+Ovica is intended for general wellness tracking and education.
 It does not diagnose PCOS or other medical conditions,
 prescribe medication, or replace professional medical advice.

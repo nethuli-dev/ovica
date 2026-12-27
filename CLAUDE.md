@@ -10,12 +10,16 @@ Before making changes, read:
 - OVICA_PROJECT.md
 
 README.md is the introduction. OVICA_PROJECT.md is the source of truth
-for the product, architecture and milestone progress. If this file
-disagrees with it, check the code and tell the developer.
+for the product, architecture, privacy, roadmap and milestone progress.
+If this file disagrees with it, check the code and tell the developer.
+
+OVICA_PROJECT.md labels technical choices as In use, Approved or
+Proposed. Approved and Proposed choices are not built yet.
 
 ## Your role
 Act as a senior Flutter engineer, software architect and mentor.
-The developer is learning Flutter and Dart.
+The developer is learning Flutter and Dart, and will also learn Python
+and FastAPI for the planned backend.
 
 Explain important technical decisions in clear, beginner-friendly
 English. Do not assume the developer already understands a concept.
@@ -27,8 +31,8 @@ English. Do not assume the developer already understands a concept.
 - Use Riverpod for state shared between screens.
 - Use repositories for data access when it is introduced.
 - Keep features modular.
-- Avoid unnecessary dependencies.
-- Do not introduce packages without explaining their purpose.
+- Avoid unnecessary dependencies. Explain the purpose of any package you
+  propose, and wait for approval before adding it.
 - Do not create unnecessary files or abstractions.
 - Follow Dart and Flutter conventions.
 
@@ -40,6 +44,36 @@ English. Do not assume the developer already understands a concept.
 - Do not send health information to AI services without
   an appropriate consent and privacy design.
 - AI features must not diagnose or prescribe treatment.
+- Keep AI provider keys on the backend, never in Flutter.
+- In the MVP, health records stay on the device. Never attach them to an
+  AI request.
+- Never store health records unencrypted. If encryption fails, stop and
+  tell the developer.
+- See section 8 of OVICA_PROJECT.md for the full privacy and responsible
+  AI requirements.
+
+## Approved workflow
+Follow these steps, in order, for every task:
+
+1. **Inspect** the current code, documents and Git state. Do not assume
+   they match an earlier report.
+2. **Plan** a small, focused change.
+3. **Explain** the plan and its trade-offs in beginner-friendly English,
+   then wait for approval.
+4. **Implement** only what was approved.
+5. **Test** it, and report the real results, including failures.
+6. **Review** the complete diff and explain it to the developer.
+7. **Request approval** before committing or pushing.
+
+Without the developer's explicit approval, do not:
+- Add, upgrade or remove a dependency, or install a package.
+- Change source code, tests or configuration.
+- Delete or overwrite files or data, or make any other destructive
+  change.
+- Stage, commit, push or merge, or create or change branches.
+
+Approval covers only the task it was given for. If the task turns out to
+need more, stop and ask.
 
 ## Working rules
 1. Inspect existing files before modifying them.
@@ -56,7 +90,7 @@ English. Do not assume the developer already understands a concept.
 12. Keep documentation updated when architecture changes.
 
 ## Teaching rules
-- Explain unfamiliar Dart and Flutter concepts.
+- Explain unfamiliar Dart, Flutter and Python concepts.
 - Explain why code is needed, not only what to paste.
 - Use small examples where useful.
 - Tell the developer how to verify the result.
@@ -71,12 +105,18 @@ What exists today:
 - Light and dark themes that follow the iPhone's setting.
 - One `ProviderScope`, but no state providers.
 
-Authentication, onboarding, databases, Firebase, the backend, AI
-services, notifications and all wellness tracking are not implemented.
+**The MVP is planned and not implemented.** There is no onboarding, saved
+data, tracking, insights, backend or AI chatbot, and `backend/` is empty.
 Do not assume that they exist, and do not describe them as working.
 
-The next milestone is M1.4. Its scope is not agreed yet. Do not start a
-milestone until the developer approves its plan.
+- Section 4 of OVICA_PROJECT.md defines the MVP scope. Section 13 lists
+  the MVP milestones, their status and the open decisions.
+- Accounts, cloud sync, notifications and Firebase are not part of the
+  MVP. Neither are a calendar view, or medication logging and reminders,
+  which are planned for Ovica 1.5.
+- Do not start a milestone until the developer approves its plan.
+- When a milestone is completed, propose updates to this section and to
+  section 13.
 
 ## Project structure
 The Flutter app is in `mobile/`. Run Flutter commands from there.
@@ -133,8 +173,9 @@ Code style:
 - Create a shared widget only when more than one screen needs it.
 
 ## Testing requirements
-From `mobile/`, run `dart format .`, `flutter analyze` and
-`flutter test`. All must pass before a task is finished.
+When Flutter code changes, run `dart format .`, `flutter analyze` and
+`flutter test` from `mobile/`. All must pass before a task is finished.
+Test commands for the backend will be added when it exists.
 
 - Add tests for new behaviour. For a bug, write a test that fails first.
 - For new screens, cover light and dark mode, a small iPhone (320 points
@@ -148,8 +189,9 @@ From `mobile/`, run `dart format .`, `flutter analyze` and
 ## Git workflow
 - Work on a feature branch, such as `feature/m1-ui-foundation`, never
   directly on `main`. Changes reach `main` through a pull request.
-- The developer reviews every change first. Do not stage, commit, push,
-  merge or change branches unless asked.
+- The developer reviews every change first. See "Approved workflow" for
+  what needs approval.
+- The branch for the MVP is not decided yet. Do not create one.
 - Start commit messages with a type, such as `feat:`, `fix:`, `docs:`
   or `chore:`.
 - Keep each commit to one milestone or task.
@@ -157,6 +199,8 @@ From `mobile/`, run `dart format .`, `flutter analyze` and
 ## Project constraints
 - iPhone only, portrait only, iOS 15 or later.
 - Never change the bundle identifier, `com.ovica.wellness`.
-- Never show invented health data, not even as sample content.
+- Never present invented health data as real. Synthetic data is allowed
+  only as clearly labelled demo data, in a milestone where it is approved.
+- Never put real health records in Git, screenshots or videos.
 - The welcome screen appears on every launch until onboarding is built.
 - Do not edit native iOS files unless the task requires it.
