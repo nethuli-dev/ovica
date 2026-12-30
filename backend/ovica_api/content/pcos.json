@@ -1,0 +1,361 @@
+{
+  "withdrawn": [],
+  "sources": [
+    {
+      "id": "who-pcos",
+      "publisher": "World Health Organization",
+      "title": "Polycystic ovary syndrome",
+      "url": "https://www.who.int/news-room/fact-sheets/detail/polycystic-ovary-syndrome",
+      "condition_name": "PCOS",
+      "page_date": "22 January 2026",
+      "checked_on": "2026-12-28"
+    },
+    {
+      "id": "owh-pcos",
+      "publisher": "Office on Women's Health, U.S. Department of Health and Human Services",
+      "title": "Polycystic ovary syndrome",
+      "url": "https://womenshealth.gov/a-z-topics/polycystic-ovary-syndrome",
+      "condition_name": "PCOS",
+      "page_date": "Last updated December 7, 2026",
+      "checked_on": "2026-12-28"
+    },
+    {
+      "id": "nichd-pcos",
+      "publisher": "Eunice Kennedy Shriver National Institute of Child Health and Human Development",
+      "title": "Polycystic Ovary Syndrome (PCOS)",
+      "url": "https://www.nichd.nih.gov/health/topics/pcos",
+      "condition_name": "PCOS, also known as PMOS",
+      "page_date": "Last reviewed 7/2/2026",
+      "checked_on": "2026-12-28"
+    },
+    {
+      "id": "nhs-pmos",
+      "publisher": "NHS",
+      "title": "Polyendocrine metabolic ovarian syndrome (PMOS)",
+      "url": "https://www.nhs.uk/conditions/polyendocrine-metabolic-ovarian-syndrome-pmos/",
+      "condition_name": "PMOS",
+      "page_date": "Last reviewed 30 June 2026",
+      "checked_on": "2026-12-28",
+      "attribution": "Information from the NHS website, as at 281226. Information from the NHS website is licensed under the Open Government Licence v3.0."
+    }
+  ],
+  "articles": [
+    {
+      "slug": "about-pcos",
+      "title": "About PCOS",
+      "summary": "What PCOS is, its newer name PMOS, and how common it is.",
+      "written_on": "2026-12-28",
+      "passages": [
+        {
+          "id": "what-is-pcos",
+          "heading": "What is PCOS?",
+          "text": "Polycystic ovary syndrome (PCOS) is a common, long-term hormonal condition. It involves higher than usual levels of hormones called androgens. It can affect periods, the release of eggs from the ovaries, skin and hair, and it is also linked to how the body handles insulin.",
+          "references": [
+            {
+              "source_id": "who-pcos",
+              "section": "Overview"
+            },
+            {
+              "source_id": "owh-pcos",
+              "section": "What is polycystic ovary syndrome (PCOS)?"
+            },
+            {
+              "source_id": "owh-pcos",
+              "section": "What causes PCOS?"
+            }
+          ]
+        },
+        {
+          "id": "pcos-and-pmos-names",
+          "heading": "Why is PCOS also called PMOS?",
+          "text": "PCOS and PMOS are two names for the same condition. PMOS is short for polyendocrine metabolic ovarian syndrome. The NHS website says: \"PMOS used to be called polycystic ovary syndrome (PCOS).\" The U.S. institute NICHD gives both names. When these pages were checked, the World Health Organization fact sheet and the U.S. Office on Women's Health page still used PCOS, so you may see either name.",
+          "references": [
+            {
+              "source_id": "nhs-pmos",
+              "section": "Polyendocrine metabolic ovarian syndrome (PMOS), introduction"
+            },
+            {
+              "source_id": "nichd-pcos",
+              "section": "Polycystic Ovary Syndrome (PCOS), introduction"
+            },
+            {
+              "source_id": "who-pcos",
+              "section": "Overview"
+            },
+            {
+              "source_id": "owh-pcos",
+              "section": "What is polycystic ovary syndrome (PCOS)?"
+            }
+          ]
+        },
+        {
+          "id": "how-common",
+          "heading": "How common is it?",
+          "text": "The World Health Organization estimates that PCOS affects 10 to 13 percent of women of reproductive age, and that up to 70 percent of those affected do not know they have it. The U.S. Office on Women's Health gives a lower estimate: between 5 and 10 percent of women aged 15 to 44. Estimates differ between sources.",
+          "references": [
+            {
+              "source_id": "who-pcos",
+              "section": "Key facts"
+            },
+            {
+              "source_id": "owh-pcos",
+              "section": "Who gets PCOS?"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "symptoms",
+      "title": "Symptoms",
+      "summary": "Changes that people with PCOS may notice.",
+      "written_on": "2026-12-28",
+      "passages": [
+        {
+          "id": "period-changes",
+          "heading": "Changes to periods",
+          "text": "PCOS can make periods irregular, infrequent or absent. Some people have heavy, long or painful periods. These changes can have other causes too, and irregular periods can be normal in the first years of having periods and in the years before menopause.",
+          "references": [
+            {
+              "source_id": "who-pcos",
+              "section": "Symptoms"
+            },
+            {
+              "source_id": "who-pcos",
+              "section": "Diagnosis"
+            }
+          ]
+        },
+        {
+          "id": "skin-and-hair",
+          "heading": "Skin and hair",
+          "text": "Possible signs of PCOS include acne or oily skin, extra hair on the face or body (called hirsutism), and thinning hair on the scalp. Some people notice darker patches of skin, for example along the neck, or small skin tags.",
+          "references": [
+            {
+              "source_id": "who-pcos",
+              "section": "Symptoms"
+            },
+            {
+              "source_id": "owh-pcos",
+              "section": "What are the symptoms of PCOS?"
+            }
+          ]
+        },
+        {
+          "id": "symptoms-vary",
+          "heading": "Symptoms differ from person to person",
+          "text": "The symptoms of PCOS are not the same for everyone, and they can change over time. They may include changes to periods, skin, hair or weight, and difficulty becoming pregnant.",
+          "references": [
+            {
+              "source_id": "who-pcos",
+              "section": "Symptoms"
+            },
+            {
+              "source_id": "owh-pcos",
+              "section": "What are the symptoms of PCOS?"
+            }
+          ]
+        },
+        {
+          "id": "after-menopause",
+          "heading": "PCOS and menopause",
+          "text": "Many women with PCOS find that their periods become more regular as menopause approaches. The hormonal imbalance does not go away with age, so some symptoms may continue.",
+          "references": [
+            {
+              "source_id": "owh-pcos",
+              "section": "Will my PCOS symptoms go away at menopause?"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "causes",
+      "title": "Causes and risk factors",
+      "summary": "What is known, and not known, about why PCOS happens.",
+      "written_on": "2026-12-28",
+      "passages": [
+        {
+          "id": "cause-unknown",
+          "heading": "What causes it?",
+          "text": "The exact cause of PCOS is not known. Research suggests that both genetic and environmental factors play a part.",
+          "references": [
+            {
+              "source_id": "nichd-pcos",
+              "section": "What causes PCOS?"
+            },
+            {
+              "source_id": "who-pcos",
+              "section": "Overview"
+            }
+          ]
+        },
+        {
+          "id": "family-history",
+          "heading": "Family history",
+          "text": "PCOS can run in families. A woman whose relatives have had PCOS or type 2 diabetes is more likely to have it than other women. This does not mean that she will.",
+          "references": [
+            {
+              "source_id": "who-pcos",
+              "section": "Key facts"
+            },
+            {
+              "source_id": "who-pcos",
+              "section": "Overview"
+            }
+          ]
+        },
+        {
+          "id": "androgens-and-insulin",
+          "heading": "Androgens and insulin",
+          "text": "Androgens are hormones that all women make in small amounts. Higher levels can prevent the release of an egg and can lead to acne and extra hair growth. Many women with PCOS also have insulin resistance, which means that the body's cells do not respond to insulin in the usual way.",
+          "references": [
+            {
+              "source_id": "owh-pcos",
+              "section": "What causes PCOS?"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "diagnosis",
+      "title": "How PCOS is diagnosed",
+      "summary": "What health professionals look at. Ovica cannot diagnose PCOS.",
+      "written_on": "2026-12-28",
+      "passages": [
+        {
+          "id": "how-diagnosed",
+          "heading": "How is it diagnosed?",
+          "text": "There is no single test for PCOS. A health professional first rules out other causes. They then look for at least two of these three features: signs or blood test results that show high androgens, irregular or absent periods, and polycystic ovaries on an ultrasound scan. Only a health professional can make a diagnosis.",
+          "references": [
+            {
+              "source_id": "who-pcos",
+              "section": "Diagnosis"
+            },
+            {
+              "source_id": "owh-pcos",
+              "section": "How is PCOS diagnosed?"
+            }
+          ]
+        },
+        {
+          "id": "what-to-expect",
+          "heading": "What an appointment may include",
+          "text": "A doctor may ask about medical history, do a physical examination, and arrange blood tests or a pelvic ultrasound. Blood tests can check hormone levels and look for other conditions that can be mistaken for PCOS, such as thyroid disease.",
+          "references": [
+            {
+              "source_id": "owh-pcos",
+              "section": "How is PCOS diagnosed?"
+            }
+          ]
+        },
+        {
+          "id": "cysts-not-required",
+          "heading": "Are ovarian cysts required?",
+          "text": "No. The name can be misleading: a woman can be diagnosed with PCOS without having any ovarian cysts. Not everyone with the condition has polycystic ovaries.",
+          "references": [
+            {
+              "source_id": "who-pcos",
+              "section": "Diagnosis"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "fertility-and-pregnancy",
+      "title": "Fertility and pregnancy",
+      "summary": "How PCOS can affect becoming pregnant and pregnancy.",
+      "written_on": "2026-12-28",
+      "passages": [
+        {
+          "id": "fertility",
+          "heading": "Fertility",
+          "text": "PCOS is one of the most common causes of infertility, because it can interfere with ovulation, the release of an egg from the ovaries. Having PCOS does not mean that someone cannot become pregnant. A doctor can explain the options.",
+          "references": [
+            {
+              "source_id": "owh-pcos",
+              "section": "Can I still get pregnant if I have PCOS?"
+            }
+          ]
+        },
+        {
+          "id": "pregnancy",
+          "heading": "During pregnancy",
+          "text": "Some pregnancy complications are more common in women with PCOS, including gestational diabetes and high blood pressure. For this reason, extra monitoring during pregnancy may be needed.",
+          "references": [
+            {
+              "source_id": "who-pcos",
+              "section": "Symptoms"
+            },
+            {
+              "source_id": "who-pcos",
+              "section": "Treatment"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "long-term-health",
+      "title": "Long-term health and wellbeing",
+      "summary": "Conditions linked to PCOS, emotional wellbeing, and care.",
+      "written_on": "2026-12-28",
+      "passages": [
+        {
+          "id": "linked-conditions",
+          "heading": "Linked health conditions",
+          "text": "PCOS is linked to a higher risk of some long-term conditions, including type 2 diabetes, high blood pressure, high cholesterol, heart disease, sleep apnea and cancer of the lining of the womb. A higher risk does not mean that someone will develop them.",
+          "references": [
+            {
+              "source_id": "who-pcos",
+              "section": "Symptoms"
+            },
+            {
+              "source_id": "owh-pcos",
+              "section": "Is PCOS linked to other health problems?"
+            }
+          ]
+        },
+        {
+          "id": "emotional-wellbeing",
+          "heading": "Emotional wellbeing",
+          "text": "PCOS can affect how someone feels, not only their body. Some women with it have anxiety, depression or an eating disorder, or struggle with how they view or feel about their bodies. Relationships, work and social life can be affected too.",
+          "references": [
+            {
+              "source_id": "who-pcos",
+              "section": "Symptoms"
+            }
+          ]
+        },
+        {
+          "id": "managing-pcos",
+          "heading": "Is there a cure or treatment?",
+          "text": "There is currently no cure for PCOS, but its symptoms can be managed. Care depends on a person's symptoms, whether they hope to become pregnant, and their long-term health risks. Treatment choices are made together with a health professional.",
+          "references": [
+            {
+              "source_id": "who-pcos",
+              "section": "Treatment"
+            },
+            {
+              "source_id": "owh-pcos",
+              "section": "How is PCOS treated?"
+            }
+          ]
+        },
+        {
+          "id": "everyday-habits",
+          "heading": "Food and physical activity",
+          "text": "According to the World Health Organization, eating healthily and staying active matter for every woman with PCOS, whether or not she loses weight as a result.",
+          "references": [
+            {
+              "source_id": "who-pcos",
+              "section": "Treatment"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
