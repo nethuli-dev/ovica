@@ -7,4 +7,12 @@ abstract final class AppRoutes {
   static const track = '/track';
   static const insights = '/insights';
   static const profile = '/profile';
+
+  // Opened from Home, so the paths continue from it.
+  static const topics = '$home/topics';
+  static const searchTopics = '$topics/search';
+
+  /// The address of one article. [slug] is its name in the API.
+  static String topic(String slug) =>
+      '$topics/article/${Uri.encodeComponent(slug)}';
 }

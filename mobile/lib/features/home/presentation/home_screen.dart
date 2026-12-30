@@ -1,6 +1,9 @@
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:ovica/core/router/app_routes.dart';
 import 'package:ovica/core/theme/app_spacing.dart';
+import 'package:ovica/features/education/presentation/education_widgets.dart';
 
 /// The Home tab: today's overview.
 class HomeScreen extends StatelessWidget {
@@ -25,6 +28,12 @@ class HomeScreen extends StatelessWidget {
               style: theme.textTheme.bodyLarge?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            LinkCard(
+              title: 'Learn about PCOS',
+              description: 'Educational articles, with their sources.',
+              onTap: () => context.go(AppRoutes.topics),
             ),
           ],
         ),

@@ -2,6 +2,9 @@ import 'package:go_router/go_router.dart';
 
 import 'package:ovica/core/router/app_routes.dart';
 import 'package:ovica/features/cycle/presentation/cycle_screen.dart';
+import 'package:ovica/features/education/presentation/article_screen.dart';
+import 'package:ovica/features/education/presentation/search_screen.dart';
+import 'package:ovica/features/education/presentation/topics_screen.dart';
 import 'package:ovica/features/home/presentation/home_screen.dart';
 import 'package:ovica/features/insights/presentation/insights_screen.dart';
 import 'package:ovica/features/navigation/presentation/main_navigation_screen.dart';
@@ -35,6 +38,24 @@ GoRouter createAppRouter() {
               GoRoute(
                 path: AppRoutes.home,
                 builder: (context, state) => const HomeScreen(),
+                // Inside Home, so Back returns to it and the tabs stay.
+                routes: [
+                  GoRoute(
+                    path: 'topics',
+                    builder: (context, state) => const TopicsScreen(),
+                    routes: [
+                      GoRoute(
+                        path: 'search',
+                        builder: (context, state) => const SearchScreen(),
+                      ),
+                      GoRoute(
+                        path: 'article/:slug',
+                        builder: (context, state) =>
+                            ArticleScreen(slug: state.pathParameters['slug']!),
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ],
           ),
