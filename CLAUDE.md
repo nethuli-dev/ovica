@@ -18,8 +18,8 @@ Proposed. Approved and Proposed choices are not built yet.
 
 ## Your role
 Act as a senior Flutter engineer, software architect and mentor.
-The developer is learning Flutter and Dart, and will also learn Python
-and FastAPI for the planned backend.
+The developer is learning Flutter and Dart, and also Python and FastAPI
+for the backend.
 
 Explain important technical decisions in clear, beginner-friendly
 English. Do not assume the developer already understands a concept.
@@ -109,20 +109,31 @@ The release check on a physical iPhone is still pending. Do not describe it
 as done, or the storage as production-ready.
 
 What exists today:
-- A welcome screen, and five tabs that are placeholder screens.
+- A welcome screen, and five tabs that are placeholder screens. Home also
+  opens the educational topics.
+- Six educational PCOS topics in `features/education/`: a topic list, articles
+  with their sources, and a word search. Each of these screens says that the
+  content has not been reviewed by a clinician.
 - Light and dark themes that follow the iPhone's setting.
-- One `ProviderScope`, but no state providers.
+- One `ProviderScope`. Only `features/education/` has state providers.
 - Encrypted storage code in `core/database/`. No screen uses it, and there
   are no health record tables.
+- A local FastAPI backend with PCOS articles in PostgreSQL and keyword
+  retrieval. It awaits review. The app reads the topics from it at
+  `http://127.0.0.1:8000`, which works on the iOS simulator but not on a
+  physical iPhone. The search sends the user's words to it. No AI is involved.
+- OpenAI provider code in `backend/ovica_ai/`. No endpoint uses it.
 
 **The rest of the MVP is planned and not implemented.** There is no
-onboarding, saved wellness data, tracking, insights, backend or AI
-chatbot, and `backend/` is empty. Do not assume that they exist, and do
-not describe them as working.
+onboarding, saved wellness data, tracking, insights or AI chatbot. Do not
+assume that they exist, and do not describe them as working.
 
+- Do not add an endpoint that returns AI-generated answers until findings
+  AI-H1 and AI-H2 in section 13 are resolved and tested.
+- Keep `backend/ovica_api/` independent of `backend/ovica_ai/` until then.
 - Section 4 of OVICA_PROJECT.md defines the MVP scope. Section 13 lists
   the MVP milestones, their status and the open decisions.
-- "Storage Security Findings" in section 13 lists the open risks. H1
+- "Storage Security Findings" in section 13 lists the open storage risks. H1
   (backups) must be resolved before MVP-4 stores real user wellness data.
   M1, M3, M4, L1, L3 and L4 are also open. M2 and L2 are fixed. Do not
   implement a fix without approval.
@@ -144,9 +155,13 @@ mobile/lib/
   core/router/             AppRoutes and createAppRouter()
   core/theme/              AppColors, AppSpacing, AppShapes, AppTheme
   features/<name>/presentation/   Screens
+  features/education/      Also has domain/ (data types) and data/ (API client)
 mobile/test/               Tests, mostly mirroring lib/
-mobile/integration_test/   Storage tests that run on the simulator
+mobile/integration_test/   Storage and education tests, run on the simulator
 mobile/tool/               Storage demonstration, not part of Ovica
+backend/ovica_api/         Web API, content, database access and retrieval
+backend/ovica_ai/          AI provider access
+backend/tests/             Backend tests
 ```
 
 - Add `domain/` and `data/` folders to a feature only when it needs them.
@@ -164,6 +179,7 @@ mobile/tool/               Storage demonstration, not part of Ovica
 | `flutter_secure_storage` | `11.2.0` | Database key in the iOS Keychain |
 | `path_provider` | `2.1.7` | Finds the app's private folder |
 
+- Backend packages are pinned in `backend/pyproject.toml`.
 - Import `package:material_ui/material_ui.dart`, never
   `package:flutter/material.dart`. Mixing them breaks page transitions.
 - All of these except `material_ui` have exact versions on purpose. Do not
@@ -200,7 +216,8 @@ Code style:
 ## Testing requirements
 When Flutter code changes, run `dart format .`, `flutter analyze` and
 `flutter test` from `mobile/`. All must pass before a task is finished.
-Test commands for the backend will be added when it exists.
+When backend code changes, run `.venv/bin/pytest` from `backend/`. It needs
+PostgreSQL 16 installed, and starts its own temporary server.
 
 - Add tests for new behaviour. For a bug, write a test that fails first.
 - For new screens, cover light and dark mode, a small iPhone (320 points
@@ -212,6 +229,9 @@ Test commands for the backend will be added when it exists.
 - When storage code changes, also run the simulator tests:
   `flutter test integration_test/storage_test.dart -d <device-id>`. They
   replace Ovica on the simulator until it is run again.
+- When the educational screens or their API client change, also run
+  `integration_test/education_test.dart` in the same way. It needs the backend to
+  be running, with its content loaded.
 - Do not delete or weaken a test to make it pass.
 
 ## Git workflow
@@ -224,6 +244,10 @@ Test commands for the backend will be added when it exists.
 - Start commit messages with a type, such as `feat:`, `fix:`, `docs:`
   or `chore:`.
 - Keep each commit to one milestone or task.
+- The developer is the only author of commits and pull requests. Never add Claude
+  or another AI tool as an author, committer or co-author, and never add lines
+  such as "Co-Authored-By: Claude" or "Generated with Claude Code".
+- Do not change the developer's Git name or email.
 
 ## Project constraints
 - iPhone only, portrait only, iOS 15 or later.

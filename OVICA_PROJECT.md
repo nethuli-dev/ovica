@@ -3,11 +3,12 @@
 This is the source of truth for Ovica's product, architecture and
 progress.
 
-**The MVP is planned, not built.** Only its first step, encrypted storage,
-has been validated, and no screen uses it yet. To see what exists today,
-read section 6 (except "Planned Folders"), "Current Design System" in
-section 7, and "Completed" and "MVP-1a Result" in section 13. Everything
-else describes the goal.
+**Most of the MVP is planned, not built.** The app shows educational articles
+from a local backend. Encrypted storage has been validated, but the app does
+not use it yet. To see what exists today, read "Current Backend" in section 5,
+section 6 (except "Planned Folders"), "Current Design System" in section 7, and
+"Completed", "MVP-1a Result" and "MVP-2 Result" in section 13. Everything else
+describes the goal.
 
 These labels are used for technical choices:
 
@@ -21,7 +22,7 @@ Product Name: Ovica
 Product Type: AI-powered PCOS wellness companion
 Initial Platform: iOS
 Mobile Framework: Flutter
-Primary Languages: Dart (app), Python (planned backend)
+Primary Languages: Dart (app), Python (backend)
 
 Ovica helps users organise their menstrual cycle, symptoms and daily
 wellness records, understand patterns in their recorded information, and
@@ -239,13 +240,17 @@ iPhone app (Flutter)
         -> Backend API client: chat text and educational topics only
 
 Backend (FastAPI)
-  Routes, validation, rate limiting and error handling
+  Routes, validation, error handling and (planned) rate limiting
     -> Knowledge retrieval -> PostgreSQL: articles and sources
-    -> AI service          -> External AI provider
+    -> AI service (planned) -> External AI provider
 ```
 
-The two data paths are separate by design. The backend has no endpoint
-that accepts health records.
+The two data paths are separate by design. The backend has no fields for
+health records and refuses extra fields. It cannot stop someone from typing
+personal details into a question, so the app must ask users not to.
+
+Today, only the path to the backend is in use. The app sends it the name of a
+topic or the words of an article search. Chat is not built.
 
 ### Mobile
 
@@ -259,21 +264,285 @@ that accepts health records.
 ### Backend
 
 - FastAPI routes that validate every request
-- An AI service that is the only code allowed to call the AI provider
+- An AI service that is the only code allowed to call the AI provider. The
+  API does not use it yet
 - Knowledge retrieval that finds relevant article sections before the AI
   is called
-- PostgreSQL for articles, article sections, sources and anonymous usage
-  counts. Ovica is designed not to store or log chat text on the
+- PostgreSQL for articles, article sections and sources. Anonymous usage
+  counts are planned. Ovica is designed not to store or log chat text on the
   backend. The AI provider has its own policies (section 8).
 
-### Proposed API
+### Current Backend
 
-| Endpoint | Purpose |
+```text
+backend/
+  ovica_api/            The web API. Never imports the AI provider
+    main.py             Endpoints and error handling
+    schemas.py          Request and response shapes
+    knowledge.py        Content shapes, and the checks content must pass
+    database.py         Safe connections, and errors without private details
+    plan.py             Shows a plan, and checks its confirmation code
+    repository.py       Reads content for the API. Never writes
+    migrate.py          Runs the numbered files in migrations/ once each
+    loader.py           Adds, updates and retires content. Never deletes
+    retrieval.py        Chooses passages. Uses no database and no AI
+    settings.py         Reads and checks the database address
+    migrations/         SQL files that create the tables
+    content/pcos.json   Where articles and sources are written
+  ovica_ai/             AI provider access. The API does not use it yet
+  scripts/              migrate_database.py, load_knowledge.py and
+                        check_provider.py
+  tests/
+```
+
+- **Content:** articles are written in `pcos.json`, so that changes can be
+  reviewed in Git. `load_knowledge.py` checks them and copies them into
+  PostgreSQL. The API reads only from PostgreSQL.
+- **Loading never deletes a row.** New rows are added, and changed rows are
+  updated. Rows that are not in the file, including any added by hand, are
+  retired: they stay in the database, but the API hides them. An update
+  replaces the old text in the database. Git keeps the old text only if that
+  version of `pcos.json` was committed. Edits made directly in the database
+  are overwritten, so change the file instead.
+- **What the API hides:** a passage is hidden if it, its article, or any source
+  that it currently uses is retired or permanently withdrawn. A retired *link*
+  to a source is only ignored: the passage stays visible while it has another
+  link. An article without visible passages is not listed.
+- **Withdrawing content:** remove it from `pcos.json` and load the file. If a
+  hidden passage would become visible again, for whatever reason, the load is
+  refused until `--restore passages/ID` names it. Restoring an article or a
+  source therefore also needs each of its hidden passages by name. An article
+  can also be hidden only because all its passages are. If a new, moved or
+  restored passage would show it again, `--restore articles/ID` is needed too.
+- **Every content file must declare its withdrawals.** `pcos.json` needs a
+  `"withdrawn"` list. If nothing is withdrawn, write `"withdrawn": []`. A file
+  where it is missing, `null`, not a list, or has an ID in the wrong format is
+  refused before the script connects to the database, with every option. An ID
+  has at most 80 characters, and a date must be written as `2026-12-28`. The
+  messages say where a problem is, but do not repeat what the file says there. A
+  missing list is never read as an empty one, so older files without it cannot
+  be loaded.
+- **A key may appear only once in each JSON object.** Most JSON readers silently
+  keep the last of two equal keys, so a second `"withdrawn": []`, perhaps left by
+  a Git merge, could hide the real list. The whole file is refused if any object
+  in it repeats a key. The message names the key and its place, such as
+  `"text" in articles > item 1 > passages > item 3`, counting from 1. This check
+  also comes before any database connection. It does not notice a key or an ID
+  that a merge removed, so review changes to the file in Git as well.
+- **Withdrawing an ID permanently:** also add it to the `"withdrawn"` list in the
+  file, such as `"withdrawn": ["passages/some-id"]`. The database must already
+  know the ID, so a misspelled one is refused. The database then remembers the
+  withdrawal, and refuses any file, old or new, that uses the ID. Allowing it
+  again needs both `--undo-withdrawal NAME` and `--restore NAME`. This memory
+  belongs to one database.
+- **Withdrawn IDs in a new database:** a new database knows no IDs, so it refuses
+  a file whose `"withdrawn"` list names any. For its first load, add
+  `--initialize-withdrawals`:
+
+  ```bash
+  .venv/bin/python scripts/load_knowledge.py --initialize-withdrawals
+  .venv/bin/python scripts/load_knowledge.py --initialize-withdrawals --apply CODE
+  ```
+
+  The first command is the preview. It lists every ID that will be registered,
+  and changes nothing. The second saves the IDs and the content together, or
+  nothing. After that, load content without the option.
+  - It works only while the content and withdrawal tables have no rows at all.
+    Retired content and withdrawals that were undone count too. So it cannot
+    add to, replace or clear an existing list.
+  - It is refused if the `"withdrawn"` list is empty, because there is nothing
+    to register. Load such a file without the option. An ID that is
+    not in the right format, or that the file also uses, is refused as always.
+  - **It cannot check that an ID is the right one.** Compare each ID in the
+    preview with the withdrawals in your earlier database or in Git. A wrong ID
+    leaves the right one unprotected, and the option cannot be used again to
+    correct it.
+  - **It cannot know that a list is out of date.** A file that says `[]`, or
+    leaves out some IDs, could show withdrawn content in a new database. After
+    that load, the option no longer works there. Always use the newest file for
+    a first load, and never remove an ID from its list to make a load work.
+  - Using such an ID again later needs `--undo-withdrawal NAME` and
+    `--restore NAME`, as for any other. The old text was never in this database,
+    so the loader cannot compare the wording. Check the meaning yourself.
+- **An ID keeps its meaning for ever.** Text with a new meaning needs a new ID.
+  A script cannot judge meaning, so it refuses any new wording until the
+  developer confirms it with `--same-meaning NAME`.
+- **A passage keeps its sources until someone checks new ones.** If a passage
+  that the database already has would get, lose or swap a source, or name another
+  section, the load is refused until `--sources-checked passages/ID` confirms that
+  the sources support the text. Read them first: the script cannot. A source that
+  the passage used before returns with `--restore passages/ID` instead. A new order
+  needs no confirmation. Neither do changes to a source's date, attribution or
+  condition name, which the preview shows.
+- **Preview first:** both database scripts only show their plan, and end with
+  the exact command that carries it out. For content, the plan shows every row
+  that would change, with its text, and which passages readers would start or
+  stop seeing. The command's `--apply CODE` works only for the same database and
+  the same changes. After writing and before saving, the loader compares the
+  result with the plan, and undoes everything if they differ. The code prevents
+  mistakes. It is not a password: anyone with the same information can calculate
+  it. Retiring more than a quarter of the content also needs `--many-retired`.
+- **Saving:** a script saves everything or nothing. Only one of Ovica's scripts
+  can change a database at a time, but other programs do not ask for that lock.
+  If the connection fails during the final save, the script says that the
+  result is not known. Run the preview again to see it.
+- **Changing tables:** add a new numbered file to `migrations/`, such as
+  `0003_add_topics.sql`. Never edit a file that has run. A file may only add
+  tables, indexes, columns and constraints to `ovica_content`, with simple
+  defaults. Other statements, such as `DROP`, `COMMIT` or `CREATE TABLE ... AS`,
+  and function calls are refused before anything runs. So are gaps in the
+  numbers and unexpected files. This check catches mistakes in our own files. It
+  is not a complete barrier against harmful SQL, so review every file.
+- **Tables changed by hand:** the scripts stop if columns, constraints, indexes,
+  triggers, rewrite rules, views or row security in `ovica_content` are not as
+  the migrations left them. They do not notice every change. Permissions,
+  functions, comments and storage settings, for example, are not compared. A
+  major PostgreSQL upgrade could also change the comparison, and stop them.
+- **Safe connections:** the scripts and the API connect only to `127.0.0.1`,
+  with a complete address. They refuse to connect if any `PG*` variable is set,
+  because PostgreSQL's driver obeys them, and `PGHOSTADDR` can replace the
+  server that an address names. After connecting, and before any other work,
+  they check the database, the user and the server ID that the server reports.
+  The server ID must match `OVICA_DATABASE_SERVER_ID`. If it is missing or
+  different, nothing is read or changed.
+- **If the API says "unavailable":** its replies never say why. The reason is in
+  the terminal where the API runs, for example that the server ID is wrong, that
+  nothing answered, or which columns of a stored row are not valid. It never
+  includes passwords, addresses, questions or content. One invalid row makes all
+  content unavailable, so that the problem is noticed.
+- **What this does not prove:** `127.0.0.1` means that the connection starts at
+  this Mac. An SSH tunnel or a container can pass it on to a server somewhere
+  else. The server ID tells servers apart, but a copy of a server's data folder
+  has the same ID. The server must use `scram-sha-256` passwords, so the password
+  itself is not sent, and the server has to prove that it was set up with the
+  same one. A public backend (Ovica 2.0) will need its own rules.
+- **Tables:** `sources`, `articles`, `passages` and `passage_sources`, in
+  their own `ovica_content` schema. `withdrawals` holds the permanently
+  withdrawn IDs, and `schema_migrations` the migrations that have run. Each
+  passage names at least one source
+  and the section of the page it is based on.
+- **Request flow:** `POST /v1/retrieve` checks the question, reads the
+  passages from PostgreSQL, and picks up to three that share the most
+  meaningful words. The question is never sent to the database.
+- **Names:** PCOS, PMOS and their full forms find the same passages. Each
+  source keeps the name that it uses.
+- **Limits of retrieval:** a match means shared words. It does not mean that
+  a passage answers the question or is medically correct.
+
+To set it up once, you need Python 3.12 and PostgreSQL 16. From `backend/`,
+create the Python environment and install the packages:
+
+```bash
+python3.12 -m venv .venv
+.venv/bin/pip install -e ".[dev]" -c constraints.txt
+```
+
+`pyproject.toml` fixes the versions of the packages that Ovica uses directly, and
+`constraints.txt` those of the packages that these need. Without
+`-c constraints.txt`, pip may choose newer versions. The list was made on an Apple
+silicon Mac. It does not check downloads against known fingerprints.
+
+#### Identify the server
+
+`createuser` and `createdb` run before any of Ovica's own checks, so first make
+sure which server they would change. They obey `PG*` variables, so this must
+print nothing:
+
+```bash
+env | grep '^PG' | cut -d= -f1
+```
+
+Now ask the server what it is. This only reads. Replace `ADMIN` with your
+PostgreSQL administrator, which is often `postgres` or your Mac user name, and
+`5432` with the port of the server that you mean to use:
+
+```bash
+psql -X -h 127.0.0.1 -p 5432 -U ADMIN -d postgres <<'SQL'
+\x on
+BEGIN READ ONLY;
+SELECT version(),
+       current_setting('data_directory') AS data_directory,
+       inet_server_addr() AS server_address,
+       inet_server_port() AS server_port,
+       current_setting('password_encryption') AS password_encryption,
+       (SELECT system_identifier FROM pg_control_system()) AS server_id;
+SELECT line_number, type, database, user_name, address, auth_method, error
+FROM pg_hba_file_rules ORDER BY line_number;
+SELECT rolname FROM pg_roles WHERE rolname = 'ovica';
+SELECT datname FROM pg_database WHERE datname = 'ovica';
+ROLLBACK;
+SQL
+```
+
+| Result | Expected |
 |---|---|
-| `GET /v1/health` | Report server and database availability separately |
-| `GET /v1/topics` | List the educational articles |
-| `GET /v1/topics/{slug}` | Return one article and its sources |
-| `POST /v1/chat` | Answer an educational question, with sources |
+| `version` | PostgreSQL 16, the only version that Ovica is tested with |
+| `data_directory` | A folder that you recognise, and that `ls -ld FOLDER` finds on this Mac. For Homebrew it is usually `/opt/homebrew/var/postgresql@16` |
+| `server_address`, `server_port` | `127.0.0.1` and the port that you typed. Anything else means that something passes the connection on, such as a container |
+| `password_encryption` | `scram-sha-256`. New passwords are stored this way |
+| `auth_method` | `scram-sha-256` in the first rule that fits a `host` connection from `127.0.0.1`. PostgreSQL uses only the first rule that fits |
+| `rolname`, `datname` | No rows. Otherwise, something called `ovica` already exists |
+
+**If anything is unexpected, or you are not sure, stop here.** Nothing has been
+changed. Do not run the next commands, and do not put the server ID in `.env`.
+A wrong server usually means a wrong port. If the login rule is `trust` or
+`md5`, Ovica will refuse to connect. The rules are in `pg_hba.conf`, in the data
+folder. Changing them affects every program that uses the server, so first find
+out what else does.
+
+#### Create the database
+
+Only if every result was as expected, use the same port and administrator:
+
+```bash
+createuser -h 127.0.0.1 -p 5432 -U ADMIN --pwprompt ovica
+createdb -h 127.0.0.1 -p 5432 -U ADMIN --owner=ovica ovica
+```
+
+- `createuser` adds a login called `ovica` to the whole server. It asks for the
+  new password twice, and then for the administrator's password.
+- `createdb` adds an empty database called `ovica`, which that login owns. It
+  asks for the administrator's password.
+- If the name already exists, each stops with an error and changes nothing.
+
+Then add both database settings to `.env`, as shown in `.env.example`:
+
+- `OVICA_DATABASE_URL`: every part is required. A password of letters and digits
+  is easiest. Other characters must be written as codes: `%40` for `@`, `%3A`
+  for `:`, `%2F` for `/` and `%25` for `%`.
+- `OVICA_DATABASE_SERVER_ID`: the `server_id` from the step above. If Ovica later
+  says that the server is a different one, do not simply replace this number.
+  Identify the server again first.
+
+```bash
+.venv/bin/python scripts/migrate_database.py   # Shows the plan and a command
+.venv/bin/python scripts/migrate_database.py --apply CODE
+.venv/bin/python scripts/load_knowledge.py     # Shows the plan and a command
+.venv/bin/python scripts/load_knowledge.py --apply CODE
+.venv/bin/uvicorn --factory ovica_api.main:create_app
+```
+
+If the `"withdrawn"` list in `pcos.json` names any IDs, the first load also needs
+`--initialize-withdrawals`. Read "Withdrawn IDs in a new database" above first.
+
+Check the `Target` line before you use a code. The API documentation is then at
+`http://127.0.0.1:8000/docs`.
+
+The tests (`.venv/bin/pytest`) start their own temporary PostgreSQL server, with
+a random password. While they run, `PG*` variables are removed, connections made
+through the `psycopg` package to any other server are refused, and Python cannot
+open `.env`. These guards prevent mistakes in ordinary tests. They do not cover
+other programs that a test starts, or code that goes around `psycopg`.
+
+### API
+
+| Endpoint | Purpose | Status |
+|---|---|---|
+| `GET /v1/health` | Report server and database availability separately | In use |
+| `GET /v1/topics` | List the educational articles | In use |
+| `GET /v1/topics/{slug}` | Return one article and its sources | In use |
+| `POST /v1/retrieve` | Return matching passages and sources, with no AI | In use |
+| `POST /v1/chat` | Answer an educational question, with sources | Proposed. Blocked by findings AI-H1 and AI-H2 (section 13) |
 
 The health endpoint has one field for each part, so that a database
 problem is not mistaken for a stopped server:
@@ -284,6 +553,7 @@ problem is not mistaken for a stopped server:
 | Server available, database not | `{"server": "ok", "database": "unavailable"}` |
 | Server not available | No response, which the app treats as offline |
 
+The database is "ok" only if the educational content can be read from it.
 Both responses use status 200, because the server itself answered. The
 endpoint must not reveal connection details or error messages.
 
@@ -304,14 +574,14 @@ endpoint must not reveal connection details or error messages.
 | Choice | Status | Notes |
 |---|---|---|
 | Flutter, `material_ui`, GoRouter | In use | Versions are in section 6 |
-| Riverpod | In use | Set up, with no state providers yet |
+| Riverpod | In use | Used by the educational screens |
 | Health records only on the device | Approved | Replaces cloud storage for the MVP |
-| Python and FastAPI | Approved | Backend folder is still empty |
-| PostgreSQL for educational content | Approved | No health records |
+| Python 3.12, FastAPI 0.169.1 and Uvicorn 0.58.0 | In use | Local development only |
+| PostgreSQL for educational content | In use | Tested on PostgreSQL 16, through psycopg 3.3.11. No health records |
 | Drift with SQLite3MultipleCiphers (encrypted SQLite) | In use | Tested on the simulator only. No screen uses it yet |
 | Encryption key in the iOS Keychain | In use | Tested on the simulator only. No screen uses it yet |
-| PostgreSQL full-text search for retrieval | Proposed | Semantic search is planned for 3.0 |
-| Claude API as the AI provider | Proposed | Access is not set up, and the model is not chosen |
+| Keyword retrieval in Python | In use | Simple to test and explain for a small knowledge base. Replaces the PostgreSQL full-text search proposal. Semantic search is planned for 3.0 |
+| OpenAI, model `gpt-6-luna`, as the AI provider | In use | Only in `scripts/check_provider.py`. No endpoint uses it |
 | Firebase | Not in the MVP | Earlier plan. Review it with the other options for 2.0 |
 
 A proposed choice is not permission to add its packages. Explain each new
@@ -352,6 +622,15 @@ mobile/lib/
   features/
     onboarding/presentation/welcome_screen.dart
     navigation/presentation/main_navigation_screen.dart
+    education/
+      domain/education.dart
+      data/api_education_repository.dart
+      presentation/
+        education_providers.dart
+        education_widgets.dart
+        topics_screen.dart
+        article_screen.dart
+        search_screen.dart
     home/presentation/home_screen.dart
     cycle/presentation/cycle_screen.dart
     track/presentation/track_screen.dart
@@ -365,9 +644,13 @@ mobile/test/
     keychain_key_store_test.dart
     test_records_database.dart
   core/theme/app_theme_test.dart
+  features/education/
+    api_education_repository_test.dart
+    education_screens_test.dart
   features/navigation/main_navigation_test.dart
 
 mobile/integration_test/
+  education_test.dart
   storage_test.dart
 
 mobile/tool/
@@ -382,7 +665,8 @@ text. Normal Ovica builds do not include it.
 
 The app has five main areas, each a tab in the bottom navigation
 bar. The table describes what each area is for. Today, each one is a
-placeholder screen with only a title and a short description.
+placeholder screen with only a title and a short description. Home also
+opens the educational topics.
 
 | Area | Folder | Purpose |
 |---|---|---|
@@ -406,6 +690,9 @@ hand. `core/router/app_router.dart` connects each path to its screen.
 | `AppRoutes.track` | `/track` |
 | `AppRoutes.insights` | `/insights` |
 | `AppRoutes.profile` | `/profile` |
+| `AppRoutes.topics` | `/home/topics` |
+| `AppRoutes.searchTopics` | `/home/topics/search` |
+| `AppRoutes.topic(slug)` | `/home/topics/article/...` |
 
 ### Navigation
 
@@ -436,7 +723,32 @@ hand. `core/router/app_router.dart` connects each path to its screen.
 ### State Management
 
 Riverpod is initialized: `main.dart` wraps the app in a single
-`ProviderScope`. No application-level state providers exist yet.
+`ProviderScope`. The providers in `features/education/` load the topics, one
+article or a search. They forget the result when its screen closes, and never
+repeat a failed request by themselves.
+
+### Educational Content in the App
+
+Home opens the topic list, then an article with its sources, or a search.
+
+- **Requests:** `ApiEducationRepository` uses Dart's built-in HTTP client. It
+  calls `/v1/topics`, `/v1/topics/{slug}` and `/v1/retrieve`. If a search finds
+  nothing, it also calls `/v1/health`, to tell "no match" from "no content".
+- **Address:** `http://127.0.0.1:8000`. The iOS simulator shares the Mac's
+  network, so this is the Mac. It does not work on a physical iPhone. For another
+  port, add `--dart-define=OVICA_API_URL=http://127.0.0.1:8001`.
+- **Notice:** every one of these screens says that the content has not been
+  reviewed by a clinician, also while loading and after an error. The wording is
+  in the app (`EducationNotice`). `/v1/topics` does not send a notice.
+- **Search** shows passages that share words. It does not answer questions and
+  uses no AI. The screen asks users to leave out personal health details.
+- **Problems:** no connection, no content, a missing article and a reply that is
+  not understood each have a message. A reply with a missing field is refused.
+- **Limits:** nothing is saved, so articles need the backend. A source's address
+  can be selected and copied, but not opened with a tap.
+
+`integration_test/education_test.dart` checks the journey on the simulator. It
+needs the backend to be running, with its content loaded.
 
 ### Encrypted Storage
 
@@ -473,7 +785,7 @@ open.
 |---|---|---|
 | `material_ui` | `^1.14.0` | Material widgets and theming |
 | `go_router` | `18.2.1` | Navigation |
-| `flutter_riverpod` | `3.5.0` | State management (initialized, no providers yet) |
+| `flutter_riverpod` | `3.5.0` | State management |
 | `drift` | `2.36.0` | Database access |
 | `sqlite3` | `3.9.4` | SQLite, set up to use SQLite3MultipleCiphers |
 | `flutter_secure_storage` | `11.2.0` | Keeps the encryption key in the iOS Keychain |
@@ -794,9 +1106,12 @@ Implemented in M1.3 (details in section 6):
 - Widget tests for the welcome screen and navigation
 
 Planned, not implemented yet: everything in section 4 (MVP scope) that is
-not listed above or under "MVP-1a Result", and everything in section 12.
+not listed above or under "MVP-1a Result" or "MVP-2 Result", and everything
+in section 12.
 
-The app does not collect, store or send any wellness data yet.
+The app does not ask for or store any wellness data yet. An article search sends
+the typed words to the local backend, which does not store them. The screen asks
+users to leave out personal health details, but cannot prevent them.
 
 ### MVP-1a Result
 
@@ -819,6 +1134,47 @@ in a separate copy of the code:
 - The 18th, clearing a failed attempt so that the next one can succeed,
   made the test run hang instead of reporting a failure. Running only the
   retry test then confirmed that it fails without this protection.
+
+### MVP-2 Result
+
+The backend foundation is **built and tested, and awaits the developer's
+review**. It runs locally only.
+
+- The endpoints marked "In use" in section 5 work, with 6 articles, 19
+  passages and 4 sources. The content is not reviewed by a clinician.
+- The tests use a real temporary PostgreSQL 16 server.
+- A first review found that the loader deleted and rebuilt its tables on every
+  run, and that a `PG*` variable could redirect the tests to another server.
+  Both are corrected, with tests.
+- Two more reviews found that the real scripts and the API could be redirected
+  too, that withdrawn content could reappear, and several smaller problems. The
+  corrections and their tests are written, and await the developer's review.
+- A new database can register the file's withdrawn IDs with
+  `--initialize-withdrawals`, and every content file must declare its
+  `"withdrawn"` list. This also awaits the developer's review.
+- A final audit found nine smaller problems, such as an article that could return
+  without being named. The corrections and their tests await the developer's
+  review.
+- The development database exists on a separate PostgreSQL 16 server on the
+  developer's Mac, with the content loaded.
+- The app shows the topics, articles and sources (section 6). On 30 December
+  2026, all 116 Flutter tests passed, and so did the journey on the iOS simulator
+  with the real backend and its content. It has not been checked on a physical
+  iPhone. This part also awaits the developer's review.
+- **Not built:** rate limiting, which is needed before the chat endpoint.
+- The NHS page is used only for one exact, dated quotation, because the NHS
+  terms do not allow adapted text to be credited to the NHS.
+
+### AI Safety Findings
+
+These come from the MVP-1b safety audit. They are not the storage findings
+below, which have their own H1. **Both are open, and both block any endpoint
+that returns AI-generated answers.**
+
+| ID | Finding |
+|---|---|
+| AI-H1 | The provider checks can accept diagnostic statements, treatment recommendations and unsafe medication advice |
+| AI-H2 | Checking that a source ID exists does not prove that the source supports the answer |
 
 ### Storage Security Findings
 
@@ -868,13 +1224,13 @@ milestone starts, and reviews the result before the next one.
 | Milestone | Scope | Status |
 |---|---|---|
 | MVP-1a | Encrypted storage validation | Accepted on the simulator. Physical iPhone release check pending |
-| MVP-1b | AI provider access validation | Not started |
-| MVP-2 | Backend, PostgreSQL, knowledge base and retrieval | Not started |
+| MVP-1b | AI provider access validation | One real request succeeded. To confirm: the retention policy check is recorded, and the exposed key is replaced |
+| MVP-2 | Backend, PostgreSQL, knowledge base and retrieval | Built and tested, with the development database loaded. Awaiting review |
 | MVP-3 | Chat endpoint, safety rules and backend tests | Not started |
 | MVP-4 | Local database, repositories and cycle calculations | Not started |
 | MVP-5 | Shared page layout, onboarding and profile | Not started |
 | MVP-6 | Cycle, symptom and daily wellness logging, and history | Not started |
-| MVP-7 | Home, Insights and Ask Ovica screens | Not started |
+| MVP-7 | Home, Insights and Ask Ovica screens | Not started, except the educational topics opened from Home |
 | MVP-8 | Appointment preparation, data deletion and demo data | Not started |
 | MVP-9 | AI evaluation, accessibility checks, README and demo | Not started |
 
@@ -905,7 +1261,7 @@ including MVP-1a or MVP-1b where specified.
 | Milestone | Needs | Why |
 |---|---|---|
 | MVP-2 | Nothing | The backend and knowledge base can begin before MVP-1b |
-| MVP-3 | MVP-1b and MVP-2 | Real AI answers need provider access and retrieval |
+| MVP-3 | MVP-1b, MVP-2, and findings AI-H1 and AI-H2 resolved | Real AI answers need provider access, retrieval and tested safety checks |
 | MVP-4 | MVP-1a, and finding H1 resolved before real user data is stored | The database depends on working encryption, and backups could restore records that cannot be opened |
 | MVP-5 | MVP-4, for saving the profile only | The page layout and onboarding screens can begin earlier |
 | MVP-6 | MVP-4 | Records and history need the database |
@@ -946,10 +1302,17 @@ is planned.
       the app, as its licence requires.
 - [ ] Review Apple's encryption export-compliance requirements before any
       App Store release, because Ovica includes its own encryption library.
+- [ ] Confirm which licence terms apply to the WHO fact sheet that the
+      articles use. Rewording alone does not settle this.
+- [ ] Limit the size of requests to the API. Its length check runs only
+      after the whole request has been read.
+- [ ] Use HTTPS for any backend that is not on the same Mac, because searches
+      contain the user's own words.
 
 ### Open Decisions
 
-- Which AI provider and model to use, after checking data retention
+- Recording OpenAI's data retention policy, with its source and the date
+  checked (section 8)
 - Which Git branch to use for each milestone after MVP-1a, which uses
   `feature/mvp-1a-encrypted-storage`
 - How to exclude the database from backups (finding H1)

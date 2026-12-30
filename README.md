@@ -10,10 +10,10 @@ Ovica is a wellness and educational companion, not a diagnostic or
 treatment platform.
 
 > **Early development.** Today, Ovica has a welcome screen, main
-> navigation and a design system. The wellness and AI features are
-> planned but not built yet, and the app does not collect, store or send
-> any wellness data. Encrypted storage has been validated on the iOS
-> simulator, but no screen uses it yet.
+> navigation, a design system and educational PCOS articles from a local
+> backend. The wellness and AI features are planned but not built yet, and
+> the app does not ask for or store any wellness data. Encrypted storage has
+> been validated on the iOS simulator, but the app does not use it yet.
 
 ## The Problem
 
@@ -44,12 +44,16 @@ release build has not been checked on a physical iPhone yet.
   account" shows a message that sign-in is coming soon
 - Five tabs: Home, Cycle, Track, Insights and Profile. Each keeps its
   place when the user switches tabs
+- Six educational PCOS topics, opened from Home, with their sources and a word
+  search. They need the local backend, and **have not been reviewed by a
+  clinician**. The search sends the typed words to that backend. It does not
+  answer questions, and uses no AI
 - Light and dark themes that follow the iPhone's setting
 - Support for large accessibility text and VoiceOver labels
-- Automated widget, theme and storage tests
+- Automated widget, theme, API client and storage tests
 
 The five tabs are placeholders: each shows only a title and a short
-description of what will appear there.
+description of what will appear there. Home also opens the topics.
 
 ### Validated, Not Used by the App Yet
 
@@ -59,7 +63,8 @@ description of what will appear there.
 - If encryption or the key fails, storage refuses to open. It never saves
   plain text or silently replaces a missing key
 
-All 75 Flutter tests and 4 simulator integration tests passed.
+When MVP-1a was accepted, all storage tests passed, including 4 on the simulator
+with its real Keychain.
 
 **This storage is not production-ready.** The database is not yet excluded
 from backups, which must be solved before real wellness data is stored.
@@ -96,19 +101,17 @@ technical specification.
 | Flutter and Dart | iPhone app |
 | `material_ui` | Flutter's Material widgets and theming |
 | `go_router` | Navigation |
-| `flutter_riverpod` | State management (set up, no state providers yet) |
+| `flutter_riverpod` | State management |
 | Drift with SQLite3MultipleCiphers | Encrypted database (tested on the simulator, no screen uses it yet) |
 | iOS Keychain | Storage for the encryption key (tested on the simulator, no screen uses it yet) |
+| Python and FastAPI | Local backend for the educational articles |
+| PostgreSQL | Educational articles and their sources |
+| OpenAI, model `gpt-6-luna` | AI provider (access check only, no endpoint uses it) |
 
 ### Planned for the MVP
 
-These are not in the project yet.
-
-| Technology | Purpose | Status |
-|---|---|---|
-| Python and FastAPI | Backend | Approved |
-| PostgreSQL | Educational articles and their sources | Approved |
-| External AI provider | Chatbot answers, through the backend only | To be chosen |
+Chatbot answers from the AI provider, through the backend only. They wait
+until two open AI safety findings are resolved and tested.
 
 ## Architecture
 
@@ -127,12 +130,13 @@ mobile/lib/
   features/        One folder for each part of the app
 ```
 
-Features contain only screens today. Business logic and data access will
-be added in separate layers when a feature needs them.
+`features/education/` has separate folders for its data types, its access to
+the backend and its screens. The other features contain only screens today.
 
 ### Proposed for the MVP
 
-Only the encrypted database has been validated. The rest is not built yet:
+The app already reads articles from the backend. It does not use the encrypted
+database yet, and there are no AI answers:
 
 ```text
 iPhone app (Flutter)
@@ -151,18 +155,21 @@ iPhone app (Flutter)
 ## Repository Structure
 
 - `mobile/` – Flutter application
+- `backend/` – FastAPI backend, educational content and its tests
 - `README.md` – this introduction
 - [`OVICA_PROJECT.md`](OVICA_PROJECT.md) – complete specification,
   architecture, roadmap and progress
 - [`CLAUDE.md`](CLAUDE.md) – instructions for AI-assisted development
 
-Folders for the backend, documentation and design files will be added
-when they have content.
+Folders for documentation and design files will be added when they have
+content.
 
 ## Run the App
 
-These steps run the current Flutter app. There is no backend to set up
-yet.
+These steps run the current Flutter app. The educational topics also need the
+backend, running on the same Mac at `http://127.0.0.1:8000`. To set that up, see
+"Current Backend" in section 5 of [`OVICA_PROJECT.md`](OVICA_PROJECT.md).
+Without it, those screens say "Cannot connect".
 
 You need:
 
@@ -191,6 +198,13 @@ From `mobile/`:
 dart format .
 flutter analyze
 flutter test
+```
+
+From `backend/`, with PostgreSQL 16 installed, and after creating `.venv` as
+described under "Current Backend" in [`OVICA_PROJECT.md`](OVICA_PROJECT.md):
+
+```sh
+.venv/bin/pytest
 ```
 
 ## Development Principles

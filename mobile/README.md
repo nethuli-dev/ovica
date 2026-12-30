@@ -19,11 +19,25 @@ is still pending.
   account" shows a message that sign-in is coming soon
 - Five tabs (Home, Cycle, Track, Insights and Profile) that keep their
   place when the user switches. Each is a placeholder with only a title
-  and a short description
+  and a short description. Home also opens the educational topics
+- Six educational PCOS topics, read from the local backend. Each article
+  names the sources of every passage, and lists their details at the end
+- A search that shows article passages sharing words with the user's. It does
+  not answer questions, and uses no AI
+- Messages for loading, no results, no connection and other problems
 - Light and dark themes that follow the iPhone's setting
 - Encrypted storage code, which no screen uses yet
 
-The app does not collect, store or send any wellness data.
+**The educational content has not been reviewed by a clinician.** Every
+educational screen says so, and that it does not replace professional medical
+advice.
+
+**AI chat is not implemented.** It waits until findings AI-H1 and AI-H2 in
+section 13 of `../OVICA_PROJECT.md` are resolved and tested.
+
+The app does not ask for or store any wellness data. A search sends the typed
+words to the local backend, so the screen asks users to leave out personal
+health details.
 
 None of the features in the next three sections are built yet.
 `../OVICA_PROJECT.md` has the full scope of each release.
@@ -40,7 +54,8 @@ None of the features in the next three sections are built yet.
 - Saved questions for healthcare appointments
 - Health records in the encrypted database, and deletion of all personal
   data
-- Backend for the chatbot and educational content, running locally
+- AI chat endpoint in the local backend (not yet implemented). The backend
+  already serves the educational content.
 
 ### Planned for Ovica 1.5
 
@@ -82,8 +97,38 @@ flutter run
 These install the dependencies, open the iOS simulator, then build and
 start the app.
 
+The educational topics also need the backend, as described in the next section.
+Without it, those screens say "Cannot connect". The rest of the app works.
+
 If several devices are listed, choose one with `flutter run -d <device-id>`.
 While the app is running, press `r` for hot reload or `q` to quit.
+
+## Connect to the backend
+
+The app reads the topics from `http://127.0.0.1:8000`. The iOS simulator shares
+the Mac's network, so this address is the Mac. On a physical iPhone it would be
+the iPhone itself, so the topics do not work there yet.
+
+1. Set up the backend once, as described under "Current Backend" in section 5 of
+   `../OVICA_PROJECT.md`. This includes its database, content and settings.
+2. Make sure that its PostgreSQL server is running.
+3. From `backend/`, start the API and leave it running:
+
+   ```sh
+   .venv/bin/uvicorn --factory ovica_api.main:create_app
+   ```
+
+4. Open `http://127.0.0.1:8000/v1/health`. It should show
+   `{"server":"ok","database":"ok"}`.
+
+If port 8000 is in use, add `--port 8001` to that command, and start the app
+with the same port:
+
+```sh
+flutter run --dart-define=OVICA_API_URL=http://127.0.0.1:8001
+```
+
+Never put the database password in the app. Only the backend needs it.
 
 ## Check the code
 
@@ -101,6 +146,19 @@ run the automated tests.
 One test, for tab label widths, uses Apple's system font and is skipped
 on computers other than a Mac.
 
+These tests do not need the backend.
+
+### Educational journey on the simulator
+
+This opens every topic, checks its notice and sources, and tries the search. The
+backend must be running with its content loaded, as described above:
+
+```sh
+flutter test integration_test/education_test.dart -d <device-id>
+```
+
+To list the device IDs, run `flutter devices`.
+
 ### Storage tests on the simulator
 
 These use the simulator's real Keychain:
@@ -117,7 +175,8 @@ appears before closing it.
 flutter run -t tool/storage_check.dart
 ```
 
-Both take Ovica's place on the simulator until you run Ovica again.
+These, and the educational test above, take Ovica's place on the simulator until
+you run Ovica again.
 
 When MVP-1a was accepted, 75 Flutter tests and 4 simulator integration
 tests passed.
@@ -134,24 +193,29 @@ lib/
   features/
     onboarding/            Welcome screen
     navigation/            Bottom navigation bar around the five tabs
-    home/                  Placeholder screen
+    education/             Educational topics, articles and search
+    home/                  Placeholder screen that opens the topics
     cycle/                 Placeholder screen
     track/                 Placeholder screen
     insights/              Placeholder screen
     profile/               Placeholder screen
-test/                      Widget, theme and storage tests
-integration_test/          Storage tests that run on the simulator
+test/                      Widget, theme, API client and storage tests
+integration_test/          Storage and education tests, run on the simulator
 tool/                      Storage demonstration, not part of Ovica
 ios/                       Native iOS project
 ```
 
 - Code is organized by feature, and shared foundations live in `core/`.
-- Features contain only a `presentation/` folder today. `domain/` and
-  `data/` are added when a feature needs them.
+- `education/` has three folders: `domain/` for its data types, `data/` for
+  the backend's API client and `presentation/` for its screens and providers.
+  The other features contain only `presentation/` today. `domain/` and `data/`
+  are added when a feature needs them.
+- The API client uses Dart's built-in HTTP client, so it needs no package.
 - GoRouter manages navigation. The welcome screen is outside the tabs,
   and each tab has its own history.
-- Riverpod is set up through one `ProviderScope`, but there are no state
-  providers yet.
+- Riverpod is set up through one `ProviderScope`. Only `education/` has state
+  providers. They load the topics, an article or a search, forget the result
+  when its screen closes, and never repeat a failed request by themselves.
 
 ## Encrypted storage
 
